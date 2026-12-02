@@ -79,8 +79,11 @@
       <p><b>CustomerLink Campaign</b> (Details tab) is the link to the campaign in CLinks. It is one link shared with the item's budget lines: fill it in on the event or on a budget line and it shows on the other too, and under Content &amp; assets. Clearing it on the event also takes it off the budget lines that had it.</p>
       <p>Deleting an item keeps its budget lines (they lose the link). An admin can restore it.</p>` },
 
+    { id: "viewer", title: "Events viewer to share", tabs: ["timeline"], html: `
+      <p><b>Download</b> &gt; <b>Events viewer (HTML)</b> makes one file with all campaigns and events built in. Share it by Teams or email: anyone can open it in a browser, without logging in and without access to the team folder. It has the timeline and a list, the same filters (year, quarter, cluster, entity, SVP, vertical, kind, country, search) and the details of each item.</p>
+      <p>It holds no budget lines, amounts, outcomes or partner co-funding, and from users only their names. It is a snapshot: it shows when it was made, and later changes need a new file.</p>` },
     { id: "agenda", title: "Download agenda (PowerPoint)", tabs: ["timeline"], html: `
-      <p><b>Download agenda</b> makes a roadmap slide in the Orange style from the current view. It uses the filters set on the page, including the SVPs and verticals you ticked, and the pop-up names them.</p>
+      <p><b>Download</b> &gt; <b>Agenda (PowerPoint)</b> makes a roadmap slide in the Orange style from the current view. It uses the filters set on the page, including the SVPs and verticals you ticked, and the pop-up names them.</p>
       <p>In the pop-up you choose the title, the year, campaigns and/or events, what the lanes are (cluster, campaign, entity, type, kind, owner, SVP, vertical, goal or one lane), the order of the lanes and of the items, and up to three details per item (dates, goal, type, owner, entity, cluster, countries, campaign, partners, SVP, vertical), in the order you tick them. Legend and quarter labels can be switched off. Your choices are remembered; <b>Reset to defaults</b> clears them.</p>
       <p>When everything does not fit on one slide, you get as many slides as needed. Lanes are kept together on a slide; a lane too big for one slide continues on the next, marked "(cont.)". The pop-up tells you how many slides you will get, and each slide shows its number at the bottom.</p>
       <p>Each box is at most three lines high: the name in bold, then the details on the same line, separated by dots. Short events get a box of about six weeks so the text has room. Text that does not fit is cut off with "…"; the full name is still in the app.</p>
@@ -165,6 +168,8 @@
         <tr><td>I deleted something by mistake</td><td>An admin restores it in Settings &gt; Deleted items.</td></tr>
         <tr><td>The agenda has many slides</td><td>Use fewer details per box, or filter on one cluster or quarter.</td></tr>
         <tr><td>I work on two computers</td><td>Publish on the first before you switch, then click the <b>Shared</b> status on the second.</td></tr>
+        <tr><td>The login says "The shared folder is not answering"</td><td>The browser could not read the team folder within a few seconds, usually because OneDrive is not running or the files are online only. You can still log in, but you may not see the latest data. Start OneDrive, set the folder to <b>Always Keep on This Device</b>, and reload. If Finder opens the files but Chrome does not, reconnect the folder with <b>Connect to another shared folder...</b> and pick the same folder again.</td></tr>
+        <tr><td>The yearly budget differs between pages</td><td>Every page takes the yearly budget from Settings &gt; Budget structure &gt; Budget, counting only entities that are active in that year. An amount stored on an entity that has ended does not count; make the entity active again if it should.</td></tr>
       </table>` },
 
     { id: "new", title: "What's new", tabs: [], html: `<p class="muted small">After each new release, a short overview pops up once when you open the app. The full release notes are here.</p><div id="help-news" class="muted">Loading...</div>` },

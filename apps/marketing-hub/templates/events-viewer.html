@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing events</title>
+<!--
+  Marketing events viewer. Read-only. Shows the campaigns and events of Marketing Hub, without
+  login and without budget amounts. Marketing Hub's "Download events viewer" button makes a copy of
+  this page with a snapshot of the events built in (window.MB_EMBED, added just before the script),
+  so the file works on its own. Without a snapshot, the page can still read the team folder
+  ("Open team folder" in Chrome / Edge, or "Open files").
+-->
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--fg:#1a1a1a;--muted:#6b7280;--line:#e5e7eb;--soft:#f1f3f6;--accent:#ff6a00;--accent-fg:#fff;--camp:#ff7900;--event:#4bb4e6;--chip:#fff3eb;--chip-fg:#9a3b00;--err:#b42318}
+@media (prefers-color-scheme: dark){:root{--bg:#14161a;--card:#1d2026;--fg:#e1e3e6;--muted:#9aa1ad;--line:#2e333b;--soft:#252a31;--chip:#3a2414;--chip-fg:#ffb27a;--err:#ff8a7a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;color:var(--fg);background:var(--bg)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:18px;color:var(--accent)}
+header .src{color:var(--muted);font-size:12px;margin-right:auto}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+select,input[type=text]{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+main{padding:16px 20px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:12px}
+.bar label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.ms{position:relative}
+.ms>button{min-width:120px;text-align:left}
+.ms .pop{position:absolute;top:100%;left:0;margin-top:4px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:320px;overflow:auto}
+.ms .pop label{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px;margin:3px 0;cursor:pointer;white-space:nowrap}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.count{color:var(--muted);font-size:12px;margin:0 0 8px}
+.err{color:var(--err)}
+/* timeline */
+.tl{overflow-x:auto}
+.tl-in{min-width:900px}
+.tl-head,.tl-row{display:grid;grid-template-columns:260px 1fr}
+.tl-head{position:sticky;top:0;background:var(--soft);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.tl-months{display:grid;grid-template-columns:repeat(12,1fr)}
+.tl-months span{padding:6px;border-left:1px solid var(--line)}
+.tl-group{padding:6px 10px;background:var(--soft);font-weight:600;font-size:13px;border-bottom:1px solid var(--line)}
+.tl-row{border-bottom:1px solid var(--line);min-height:32px}
+.tl-name{padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tl-name small{color:var(--muted);margin-left:6px}
+.tl-track{position:relative;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px),var(--line) calc(100%/12))}
+.tl-bar{position:absolute;top:7px;height:18px;border-radius:5px;cursor:pointer;font-size:11px;line-height:18px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#141414}
+.tl-bar.dark{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.5)}
+.tl-dia{position:absolute;top:9px;width:14px;height:14px;transform:rotate(45deg);border-radius:3px;cursor:pointer}
+.tl-lbl{position:absolute;top:7px;font-size:11px;line-height:18px;white-space:nowrap;cursor:pointer;color:var(--fg)}
+.tbc{opacity:.85;outline:1.5px dashed var(--muted);outline-offset:1px;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 4px,transparent 4px 8px)!important}
+.today{position:absolute;top:0;bottom:0;width:2px;background:#e5484d;pointer-events:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 8px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+/* list */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--soft);font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;background:var(--chip);color:var(--chip-fg);font-size:11px;margin-left:6px}
+/* details */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.dlg{background:var(--card);width:640px;max-width:94vw;max-height:88vh;overflow:auto;border-radius:10px;padding:22px}
+.dlg h2{margin:0 0 4px}
+.dlg .sub{color:var(--muted);margin:0 0 14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.kv div b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.03em}
+.dlg h3{font-size:14px;margin:16px 0 4px}
+.dlg a{color:var(--accent)}
+.start{max-width:560px;margin:60px auto;padding:28px;text-align:center}
+.start p{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Marketing events</h1>
+  <span class="src" id="src">Not connected</span>
+  <button id="btn-folder" class="primary">Open team folder</button>
+  <button id="btn-files">Open files</button>
+  <input type="file" id="files" accept=".json,application/json" multiple class="hidden">
+</header>
+<main>
+  <div id="start" class="card start">
+    <h2 style="margin-top:0">See the team's campaigns and events</h2>
+    <p>Click <b>Open team folder</b> and pick the Marketing Hub folder on OneDrive (the one with <i>marketing-hub-setup.json</i>). Chrome and Edge remember it for next time.</p>
+    <p>In another browser, click <b>Open files</b> and select <i>marketing-hub-setup.json</i> and the <i>marketing-hub-budget-events-…json</i> files.</p>
+    <p class="err" id="start-err"></p>
+  </div>
+  <div id="app" class="hidden">
+    <div class="bar">
+      <div><label>Year</label><div class="seg" id="f-year"></div></div>
+      <div><label>Quarter</label><div class="ms" id="f-q"></div></div>
+      <div><label>Cluster</label><select id="f-cluster"></select></div>
+      <div><label>Entity</label><select id="f-entity"></select></div>
+      <div><label>SVP</label><div class="ms" id="f-svp"></div></div>
+      <div><label>Vertical</label><div class="ms" id="f-vert"></div></div>
+      <div><label>Kind</label><select id="f-kind"><option value="">All</option><option>Campaign</option><option>Event</option></select></div>
+      <div><label>Country</label><select id="f-country"></select></div>
+      <div style="flex:1;min-width:160px"><label>Search</label><input type="text" id="f-q-text" placeholder="Name, owner, partner" style="width:100%"></div>
+      <div><label>Group by</label><select id="f-group"><option value="cluster">Cluster</option><option value="entity">Entity</option><option value="kind">Campaign / event</option><option value="svp">SVP</option><option value="owner">Owner</option><option value="campaign">Campaign</option><option value="none">None</option></select></div>
+      <div><label>View</label><div class="seg" id="f-view"><button data-v="timeline" class="on">Timeline</button><button data-v="list">List</button></div></div>
+      <div><label>&nbsp;</label><button id="btn-reset">Reset filters</button></div>
+    </div>
+    <p class="count" id="count"></p>
+    <div id="out"></div>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const GOALS = { lead: "Lead Generation", awareness: "Awareness", intimacy: "Customer Intimacy" };
+  const PAID = { partner: "a partner", entity: "another entity", global: "global marketing" };
+  const SETUP = "marketing-hub-setup.json";
+  const EV_FILE = /^marketing-hub-budget-events-(\d{4})\.json$/;
+  const $ = (s) => document.querySelector(s);
+  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const D = { settings: {}, events: [] };
+  const F = { year: "", q: [], cluster: "", entity: "", svp: [], vert: [], kind: "", country: "", text: "", group: "cluster", view: "timeline", sort: "start", dir: 1 };
+
+  // ---------- reading the data ----------
+  const byId = (list, id) => (list || []).find((x) => x.id === id);
+  const S = () => D.settings || {};
+  const ent = (e) => e.entityId ? byId(S().entities, e.entityId) : null;
+  const clusterOf = (e) => ((ent(e) || {}).group || "").trim() || (e.cluster || "").trim() || "Unspecified";
+  const entityName = (e) => (ent(e) || {}).name || e.entity || "";
+  const ownerName = (e) => e.ownerId ? ((byId(S().users, e.ownerId) || {}).name || "") : (e.owner || "");
+  const svpId = (id) => ((S().svpAliases || {})[id]) || id || "";
+  const svpName = (e) => e.svpId ? ((byId(S().svps, svpId(e.svpId)) || {}).name || "") : "";
+  const vertName = (e) => e.verticalId ? ((byId(S().verticals, e.verticalId) || {}).name || "") : "";
+  const typeName = (e) => e.activityTypeId ? ((byId(S().activityTypes, e.activityTypeId) || {}).name || "") : "";
+  const campaignOf = (e) => e.campaignId ? D.events.find((x) => x.id === e.campaignId) : null;
+  const countries = (e) => (e.countryIds || []).map((id) => (byId(S().countries, id) || {}).name).filter(Boolean).sort();
+  const partners = (e) => (e.partners || []).map((p) => p.name).filter(Boolean);
+  const paidBy = (e) => e.paidBy && PAID[e.paidBy] ? e.paidBy : (e.fullyPartnerFunded ? "partner" : "");
+  const parse = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const fmt = (d) => { const x = parse(d); return x ? `${x.getDate()} ${MON[x.getMonth()]} ${x.getFullYear()}` : ""; };
+  const dates = (e) => e.end && e.end !== e.start ? `${fmt(e.start)} - ${fmt(e.end)}` : fmt(e.start);
+
+  function useData(setup, evFiles) {
+    D.settings = (setup && setup.settings) || {};
+    const seen = new Map();
+    evFiles.forEach((f) => (f.events || []).forEach((e) => { if (e && e.id && e.start) seen.set(e.id, e); }));
+    D.events = [...seen.values()];
+    const ys = years();
+    const now = new Date().getFullYear();
+    if (!F.year || !ys.includes(+F.year)) F.year = String(ys.includes(now) ? now : (ys[ys.length - 1] || now));
+    $("#start").classList.add("hidden"); $("#app").classList.remove("hidden");
+    buildFilters(); render();
+  }
+  function years() {
+    const s = new Set();
+    D.events.forEach((e) => { const a = parse(e.start), b = parse(e.end || e.start); if (a) for (let y = a.getFullYear(); y <= (b ? b.getFullYear() : a.getFullYear()); y++) s.add(y); });
+    return [...s].sort();
+  }
+  // A read from a OneDrive folder can hang when OneDrive is not running: give up after 10 s.
+  const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("The folder did not answer. Check that OneDrive is running and the folder is on this computer.")), ms))]);
+  async function readDir(dir) {
+    const json = async (h) => JSON.parse(await (await h.getFile()).text());
+    let setup = null; const evs = []; let n = 0;
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind !== "file") continue;
+      if (name === SETUP) setup = await json(h);
+      else if (EV_FILE.test(name)) { evs.push(await json(h)); n++; }
+    }
+    if (!setup && !n) throw new Error(`No Marketing Hub files in "${dir.name}". Pick the folder that holds ${SETUP}.`);
+    $("#src").textContent = `Folder: ${dir.name} · ${n} year file${n === 1 ? "" : "s"} · read ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    useData(setup, evs);
+  }
+  // Remember the folder (Chrome / Edge) in IndexedDB.
+  function idb(mode, fn) {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("mb-events-viewer", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => { const tx = r.result.transaction("kv", mode); const q = fn(tx.objectStore("kv")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const saveDir = (d) => idb("readwrite", (s) => s.put(d, "dir")).catch(() => {});
+  const loadDir = () => idb("readonly", (s) => s.get("dir")).catch(() => null);
+  function showErr(msg) { $("#start-err").textContent = msg; if (!$("#app").classList.contains("hidden")) alert(msg); }
+  async function openFolder(dir) {
+    try { $("#src").textContent = "Reading…"; await timeout(readDir(dir), 10000); }
+    catch (e) { $("#src").textContent = "Not connected"; showErr(e.message); }
+  }
+  $("#btn-folder").onclick = async () => {
+    if (!window.showDirectoryPicker) return showErr("This browser cannot open a folder. Use Open files, or open this page in Chrome or Edge.");
+    try {
+      const dir = await window.showDirectoryPicker({ id: "mb-events", mode: "read" });
+      await saveDir(dir); openFolder(dir);
+    } catch (e) { if (e.name !== "AbortError") showErr(e.message); }
+  };
+  $("#btn-files").onclick = () => { $("#files").value = ""; $("#files").click(); };
+  $("#files").onchange = async (ev) => {
+    try {
+      let setup = null; const evs = [];
+      for (const f of ev.target.files) {
+        const d = JSON.parse(await f.text());
+        if (d.settings && !d.events) setup = d; else if (d.events) evs.push(d);
+      }
+      if (!evs.length) throw new Error("Pick at least one marketing-hub-budget-events file (and the setup file for names).");
+      $("#src").textContent = `${ev.target.files.length} file${ev.target.files.length === 1 ? "" : "s"} opened`;
+      useData(setup, evs);
+    } catch (e) { showErr("Could not read those files: " + e.message); }
+  };
+  // On open: reuse the remembered folder when the browser still allows it (no prompt possible here).
+  (async () => {
+    const saved = (window.showDirectoryPicker && !window.MB_EMBED) ? await loadDir() : null;
+    if (!saved) return;
+    try {
+      if ((await saved.queryPermission({ mode: "read" })) === "granted") return openFolder(saved);
+      $("#btn-folder").textContent = `Reconnect "${saved.name}"`;
+      $("#btn-folder").onclick = async () => { if ((await saved.requestPermission({ mode: "read" })) === "granted") openFolder(saved); };
+    } catch (e) { /* folder gone: keep the normal buttons */ }
+  })();
+
+  // ---------- filters ----------
+  const uniq = (a) => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: "base" }));
+  function opts(sel, list, cur, all) { sel.innerHTML = `<option value="">${all}</option>` + list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join(""); }
+  function multi(host, list, sel, onchange) {
+    const lbl = () => !sel.length ? "All" : sel.length === 1 ? (list.find((x) => x[0] === sel[0]) || [0, sel[0]])[1] : sel.length + " selected";
+    host.innerHTML = `<button type="button">${esc(lbl())} ▾</button><div class="pop hidden">${list.map(([v, l]) => `<label><input type="checkbox" value="${esc(v)}" ${sel.includes(v) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>`;
+    const b = host.querySelector("button"), p = host.querySelector(".pop");
+    b.onclick = (e) => { e.stopPropagation(); document.querySelectorAll(".ms .pop").forEach((x) => x !== p && x.classList.add("hidden")); p.classList.toggle("hidden"); };
+    p.onclick = (e) => e.stopPropagation();
+    p.querySelectorAll("input").forEach((c) => c.onchange = () => { sel.splice(0, sel.length, ...[...p.querySelectorAll("input:checked")].map((x) => x.value)); b.textContent = lbl() + " ▾"; onchange(); });
+  }
+  document.addEventListener("click", () => document.querySelectorAll(".ms .pop").forEach((x) => x.classList.add("hidden")));
+  function buildFilters() {
+    const yb = $("#f-year");
+    yb.innerHTML = years().map((y) => `<button data-y="${y}" class="${String(y) === F.year ? "on" : ""}">${y}</button>`).join("") + `<button data-y="" class="${!F.year ? "on" : ""}">All</button>`;
+    yb.querySelectorAll("button").forEach((b) => b.onclick = () => { F.year = b.dataset.y; buildFilters(); render(); });
+    multi($("#f-q"), [["1", "Q1"], ["2", "Q2"], ["3", "Q3"], ["4", "Q4"]], F.q, render);
+    const clusters = uniq(D.events.map(clusterOf));
+    opts($("#f-cluster"), clusters.map((c) => [c, c]), F.cluster, "All clusters");
+    const ents = uniq(D.events.filter((e) => !F.cluster || clusterOf(e) === F.cluster).map(entityName));
+    if (F.entity && !ents.includes(F.entity)) F.entity = "";
+    opts($("#f-entity"), ents.map((x) => [x, x]), F.entity, "All entities");
+    multi($("#f-svp"), (S().svps || []).map((x) => [x.id, x.name]).concat([["__none", "(not set)"]]), F.svp, render);
+    multi($("#f-vert"), (S().verticals || []).map((x) => [x.id, x.name]).concat([["__none", "(not set)"]]), F.vert, render);
+    opts($("#f-country"), uniq(D.events.flatMap(countries)).map((x) => [x, x]), F.country, "All countries");
+    $("#f-kind").value = F.kind; $("#f-q-text").value = F.text; $("#f-group").value = F.group;
+  }
+  $("#f-cluster").onchange = (e) => { F.cluster = e.target.value; F.entity = ""; buildFilters(); render(); };
+  $("#f-entity").onchange = (e) => { F.entity = e.target.value; render(); };
+  $("#f-kind").onchange = (e) => { F.kind = e.target.value; render(); };
+  $("#f-country").onchange = (e) => { F.country = e.target.value; render(); };
+  $("#f-q-text").oninput = (e) => { F.text = e.target.value; render(); };
+  $("#f-group").onchange = (e) => { F.group = e.target.value; render(); };
+  $("#f-view").querySelectorAll("button").forEach((b) => b.onclick = () => { F.view = b.dataset.v; $("#f-view").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); render(); });
+  $("#btn-reset").onclick = () => { Object.assign(F, { q: [], cluster: "", entity: "", svp: [], vert: [], kind: "", country: "", text: "" }); buildFilters(); render(); };
+
+  function ranges() {
+    const y = F.year ? +F.year : null;
+    if (!y) return null;
+    const qs = F.q.map(Number);
+    if (!qs.length) return [[new Date(y, 0, 1), new Date(y, 11, 31)]];
+    return qs.map((q) => [new Date(y, (q - 1) * 3, 1), new Date(y, q * 3, 0)]);
+  }
+  function filtered() {
+    const rs = ranges(), t = F.text.trim().toLowerCase();
+    return D.events.filter((e) => {
+      if (F.kind && (e.kind || "Event") !== F.kind) return false;
+      if (F.cluster && clusterOf(e) !== F.cluster) return false;
+      if (F.entity && entityName(e) !== F.entity) return false;
+      if (F.svp.length && !F.svp.includes(svpId(e.svpId) || "__none")) return false;
+      if (F.vert.length && !F.vert.includes(e.verticalId || "__none")) return false;
+      if (F.country && !countries(e).includes(F.country)) return false;
+      if (rs) { const a = parse(e.start), b = parse(e.end || e.start) || a; if (!a || !rs.some(([s, en]) => a <= en && b >= s)) return false; }
+      if (t) { const hay = [e.name, ownerName(e), entityName(e), clusterOf(e), typeName(e), partners(e).join(" "), e.info].join(" ").toLowerCase(); if (!hay.includes(t)) return false; }
+      return true;
+    });
+  }
+  function groupKey(e) {
+    switch (F.group) {
+      case "entity": return entityName(e) || "No entity";
+      case "kind": return (e.kind || "Event") === "Campaign" ? "Campaigns" : "Events";
+      case "svp": return svpName(e) || "No SVP";
+      case "owner": return ownerName(e) || "No owner";
+      case "campaign": { const c = campaignOf(e); return (e.kind === "Campaign") ? e.name : (c ? c.name : "Not part of a campaign"); }
+      case "none": return "";
+      default: return clusterOf(e);
+    }
+  }
+
+  // ---------- views ----------
+  function render() {
+    if ($("#app").classList.contains("hidden")) return;
+    const list = filtered().sort((a, b) => (a.start || "").localeCompare(b.start || "") || (a.name || "").localeCompare(b.name || ""));
+    $("#count").textContent = `${list.length} of ${D.events.length} campaigns and events`;
+    if (!list.length) { $("#out").innerHTML = `<div class="card empty">Nothing matches these filters.</div>`; return; }
+    if (F.view === "list") return renderList(list);
+    renderTimeline(list);
+  }
+  function lum(hex) { const n = parseInt(hex.slice(1), 16), l = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * l(n >> 16) + 0.7152 * l((n >> 8) & 255) + 0.0722 * l(n & 255); }
+  function renderTimeline(list) {
+    const y = F.year ? +F.year : null;
+    const ys = years();
+    const from = y ? new Date(y, 0, 1) : new Date(ys[0], 0, 1), to = y ? new Date(y, 11, 31) : new Date(ys[ys.length - 1], 11, 31);
+    const span = to - from + 864e5;
+    const pct = (d) => Math.max(0, Math.min(100, (d - from) / span * 100));
+    const camp = getComputedStyle(document.documentElement).getPropertyValue("--camp").trim() || "#ff7900";
+    const evc = getComputedStyle(document.documentElement).getPropertyValue("--event").trim() || "#4bb4e6";
+    const heads = y ? MON.map((m) => `<span>${m}</span>`).join("") : ys.map((yy) => `<span>${yy}</span>`).join("");
+    const monthsGrid = y ? "repeat(12,1fr)" : `repeat(${ys.length},1fr)`;
+    const groups = new Map();
+    list.forEach((e) => { const k = groupKey(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    const now = new Date(), showToday = now >= from && now <= to;
+    let html = `<div class="legend"><span><span class="sw" style="background:${camp}"></span>Campaign</span><span><span class="sw" style="background:${evc}"></span>Event</span><span><span class="sw tbc" style="background:#bbb"></span>Not confirmed (TBC)</span><span>Click an item for details. No budget amounts are shown.</span></div>`;
+    html += `<div class="card tl"><div class="tl-in"><div class="tl-head"><div style="padding:6px 10px">Name</div><div class="tl-months" style="grid-template-columns:${monthsGrid}">${heads}</div></div>`;
+    keys.forEach((k) => {
+      if (F.group !== "none") html += `<div class="tl-group">${esc(k)} <span style="color:var(--muted);font-weight:400">${groups.get(k).length}</span></div>`;
+      groups.get(k).forEach((e) => {
+        const a = parse(e.start), b = parse(e.end || e.start) || a;
+        const col = (e.kind || "Event") === "Campaign" ? camp : evc, dark = lum(col) <= 0.36;
+        const l = pct(a), w = Math.max(0.6, pct(new Date(b.getTime() + 864e5)) - l);
+        const single = !e.end || e.end === e.start, tbc = e.tbc ? " tbc" : "";
+        let mark;
+        if (single) mark = `<div class="tl-dia${tbc}" data-id="${esc(e.id)}" style="left:calc(${l}% - 7px);background:${col}" title="${esc(e.name)}"></div><div class="tl-lbl" data-id="${esc(e.id)}" style="${l > 75 ? `right:calc(${100 - l}% + 12px)` : `left:calc(${l}% + 12px)`}">${esc(e.name)}</div>`;
+        else if (w >= 14) mark = `<div class="tl-bar${tbc}${dark ? " dark" : ""}" data-id="${esc(e.id)}" style="left:${l}%;width:${w}%;background-color:${col}" title="${esc(e.name)}">${esc(e.name)}</div>`;
+        else mark = `<div class="tl-bar${tbc}" data-id="${esc(e.id)}" style="left:${l}%;width:${w}%;background-color:${col}" title="${esc(e.name)}"></div><div class="tl-lbl" data-id="${esc(e.id)}" style="${l + w > 75 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${esc(e.name)}</div>`;
+        html += `<div class="tl-row"><div class="tl-name" data-id="${esc(e.id)}" title="${esc(e.name)}">${esc(e.name)}<small>${esc([entityName(e), dates(e)].filter(Boolean).join(" · "))}</small></div><div class="tl-track">${mark}${showToday ? `<div class="today" style="left:${pct(now)}%"></div>` : ""}</div></div>`;
+      });
+    });
+    $("#out").innerHTML = html + "</div></div>";
+    $("#out").querySelectorAll("[data-id]").forEach((x) => x.onclick = () => details(x.dataset.id));
+  }
+  const COLS = [["name", "Name", (e) => e.name || ""], ["kind", "Kind", (e) => e.kind || "Event"], ["start", "Dates", (e) => e.start || ""], ["cluster", "Cluster", clusterOf], ["entity", "Entity", entityName], ["owner", "Owner", ownerName], ["svp", "SVP", svpName], ["vert", "Vertical", vertName], ["campaign", "Campaign", (e) => (campaignOf(e) || {}).name || ""]];
+  function renderList(list) {
+    const col = COLS.find((c) => c[0] === F.sort) || COLS[2];
+    list.sort((a, b) => F.dir * String(col[2](a)).localeCompare(String(col[2](b)), undefined, { sensitivity: "base" }));
+    $("#out").innerHTML = `<div class="card" style="overflow:auto"><table><thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${F.sort === k ? (F.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>${list.map((e) => `<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.tbc ? '<span class="tag">TBC</span>' : ""}${paidBy(e) ? '<span class="tag">paid by others</span>' : ""}</td><td>${esc(e.kind || "Event")}</td><td style="white-space:nowrap">${esc(dates(e))}</td><td>${esc(clusterOf(e))}</td><td>${esc(entityName(e))}</td><td>${esc(ownerName(e))}</td><td>${esc(svpName(e))}</td><td>${esc(vertName(e))}</td><td>${esc((campaignOf(e) || {}).name || "")}</td></tr>`).join("")}</tbody></table></div>`;
+    $("#out").querySelectorAll("th").forEach((th) => th.onclick = () => { F.dir = F.sort === th.dataset.k ? -F.dir : 1; F.sort = th.dataset.k; render(); });
+    $("#out").querySelectorAll("tbody tr").forEach((tr) => tr.onclick = () => details(tr.dataset.id));
+  }
+  function details(id) {
+    const e = D.events.find((x) => x.id === id); if (!e) return;
+    const kv = (k, v) => `<div><b>${k}</b>${esc(v || "-")}</div>`;
+    const camp = campaignOf(e), pb = paidBy(e);
+    const content = (e.content || []).filter((c) => c.url || c.label);
+    const ov = document.createElement("div"); ov.className = "ov";
+    ov.innerHTML = `<div class="dlg"><h2>${esc(e.name)}</h2><p class="sub">${esc([e.kind || "Event", typeName(e), dates(e)].filter(Boolean).join(" · "))}${e.tbc ? '<span class="tag">Not confirmed (TBC)</span>' : ""}</p>
+      <div class="kv">${kv("Organising entity", entityName(e))}${kv("Cluster", clusterOf(e))}${kv("Owner", ownerName(e))}${kv("Goal", GOALS[e.goal])}${kv("SVP", svpName(e))}${kv("Vertical", vertName(e))}${(e.kind || "Event") === "Event" ? kv("Part of campaign", camp && camp.name) : ""}${kv("Countries", countries(e).join(", "))}</div>
+      ${pb ? `<p style="margin:14px 0 0"><b>Paid in full by ${PAID[pb]}${e.paidByName ? ": " + esc(e.paidByName) : ""}.</b></p>` : ""}
+      ${e.info ? `<h3>Notes</h3><div style="white-space:pre-wrap">${esc(e.info)}</div>` : ""}
+      <h3>Partners</h3>${(e.partners || []).length ? (e.partners || []).map((p) => `<div>${esc(p.name)}${p.role ? " · " + esc(p.role) : ""}</div>`).join("") : '<div style="color:var(--muted)">None</div>'}
+      <h3>Content and links</h3>${content.length ? `<ul style="margin:4px 0 0;padding-left:18px">${content.map((c) => `<li>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label || c.url)} ↗</a>` : esc(c.label)}</li>`).join("")}</ul>` : '<div style="color:var(--muted)">None</div>'}
+      <div style="text-align:right;margin-top:18px"><button id="dlg-close">Close</button></div></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.onclick = (x) => { if (x.target === ov) close(); };
+    ov.querySelector("#dlg-close").onclick = close;
+    document.addEventListener("keydown", function k(x) { if (x.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
+  }
+  window.MBV = { useData, _F: F };
+  // Snapshot built into the file by Marketing Hub: show it straight away, no folder needed.
+  if (window.MB_EMBED) {
+    const E = window.MB_EMBED;
+    ["#btn-folder", "#btn-files"].forEach((s) => $(s).classList.add("hidden"));
+    const when = E.meta && E.meta.createdAt ? new Date(E.meta.createdAt) : null;
+    $("#src").textContent = "Snapshot" + (when ? " of " + when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "") + (E.meta && E.meta.by ? " by " + E.meta.by : "") + ". Ask for a new copy to see later changes.";
+    useData({ settings: E.settings }, [{ events: E.events }]);
+  }
+})();
+</script>
+</body>
+</html>

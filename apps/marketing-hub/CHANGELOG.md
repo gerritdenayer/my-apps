@@ -1,5 +1,13 @@
 # Changelog
 
+## [v5.4.0] - 2026-12-02 - Events viewer and documentation update
+
+### Added
+- Events viewer to share. On Campaigns & events, "Download agenda" is now a "Download" menu with "Agenda (PowerPoint)" and "Events viewer (HTML)". The viewer is one file with all campaigns and events built in, which anyone can open in a browser without logging in: a timeline and a list, the same filters as the app, and the details of each item. It holds no budget lines, amounts, outcomes or co-funding, and from users only their names. The page it is made from is templates/events-viewer.html.
+
+### Changed
+- Documentation updated for 5.4.0. The help has two new answers under Problems and questions (the "shared folder is not answering" message, and yearly budgets that differ between pages). The README now describes the shared folder, the tabs and the file map as they are today. The user guide and the training deck cover everything added since 5.3.6.
+
 ## [v5.3.19] - 2026-11-27 - Dark mode text fix
 
 ### Fixed

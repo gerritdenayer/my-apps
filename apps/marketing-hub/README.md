@@ -1,101 +1,105 @@
 # Marketing Hub
 
-The current version is shown in the app header and set in `js/config.js`.
+The current version is shown in the app header and set in `js/config.js`. What changed in each
+version is in `CHANGELOG.md` (the app shows it under Help > What's new).
 
-Small HTML/JS web app for planning campaigns and forecasting, tracking, and reporting marketing spend and outcomes.
-**Local-only:** every user keeps their own dataset in their browser. No external service. No accounts. Export to a JSON file when you want to back up or share with a teammate.
+Marketing Hub is a small HTML/JavaScript web app for the marketing team: plan campaigns and events,
+forecast and track the marketing budget, record results, and report on all of it. It runs in the
+browser, from GitHub Pages:
+
+- Production (the team): https://gerritdenayer.github.io/my-apps/apps/marketing-hub/
+- Dev (testing): https://gerritdenayer.github.io/my-apps/apps/marketing-hub-dev/
+
+## Where the data lives
+
+The code is on GitHub; the data is not. Every browser keeps a working copy in its local storage,
+and the team shares one dataset through a folder on OneDrive or Teams ("the team folder",
+for example `MarketingHub`). The app reads and writes JSON files there with the browser's File
+System Access API, so sharing works in Chrome and Edge.
+
+Files in the team folder:
+
+- `marketing-hub-setup.json` - users, roles, entities and clusters, SVPs, verticals, event types,
+  A&P categories, statuses, countries, yearly budgets and budget codes. Only admins publish it.
+- `marketing-hub-budget-events-<year>.json` - budget lines and campaigns / events, one file per year.
+- `marketing-hub-passwords.json` - login passwords (hashed).
+- `marketing-hub-inbox.json` - event proposals made from emails (see Email inbox below).
+
+On opening, the app loads the shared files. **Publish** in the top bar sends your changes; the
+**Shared** status pulls the latest. When this computer has unpublished changes, the app asks first.
+If the folder does not answer (OneDrive not running, files online only), the login screen waits at
+most 8 seconds, then lets you log in with a warning.
+
+OneDrive sometimes keeps a conflict copy with the computer name added (for example
+`marketing-hub-budget-events-2026-EQ-EQ6407445.json`). The app ignores those files.
 
 ## Getting started
 
-1. Open `index.html` in a browser (Chrome, Edge, Safari, or Firefox).
-2. On the login screen, pick "+ Add new user..." the first time to enter your name.
-3. Use the Budget, Campaigns & Timeline, Reporting, Outcomes and Settings tabs to plan, register and review spend and results.
-4. Everything saves automatically to this browser's local storage.
+1. Open the production link in Chrome or Edge.
+2. The first time on a computer, click **Connect to shared folder...** and pick the team folder.
+3. Pick your name and log in. New accounts start with password 1234 and must set their own.
+4. Work in the tabs below. Changes save in the browser right away; **Publish** shares them.
 
-## Sharing data between users
-
-Each person has their own local dataset. To move data around:
-
-- **Export** (Settings → Data management → Export to JSON file)
-  Downloads `marketing-budget-YYYY-MM-DD.json` with the full current dataset.
-- **Merge** (Settings → Data management → Merge JSON file)
-  Pick a JSON file. Activities, entities, SVPs, verticals, types, statuses, users, yearly budgets and budget codes from that file are added to your dataset.
-  - Lookups (entities, SVPs, verticals, types, statuses, users) are matched by name, so duplicates are not created.
-  - Activities are matched by ID; existing IDs are skipped.
-  - Yearly budgets and budget codes are added only when the local data has no value yet for that year/entity.
-- **Replace** (Settings → Data management → Replace with JSON file)
-  Wipes your current dataset and loads the file as-is. Use this when restoring a backup.
-- **Clear all local data** wipes everything in this browser. Always export first.
-
-Tip: keep your exports next to `index.html` so the JSON file lives alongside the app.
+Roles: super admin, admin, budget owner, marketing user, viewer. Admins can "View as" another role.
 
 ## Tabs
 
-- **Budget:** all budget lines. Filter by year, group, entity, SVP, vertical, type, status, owner, or free text search. Sort by any column. Add / edit / copy / delete budget lines.
-- **Campaigns & Timeline:** a visual Gantt of campaigns and events. Add or edit a campaign, link it to the budget (pick an organising entity to create a linked budget line), record partners and content, and capture outcomes (engagement, attendees, registrations, MQL, SQL, revenue).
-- **Reporting:** monthly matrix per entity with forecast, actual and difference (actual minus forecast, red when over, green when under) rows, with yearly budget and variance. Checkboxes pick which of the three rows show. Groups are collapsible. Entity drill-down with chart. Export to Excel.
-- **Outcomes:** results combined with budget. Group by Group, Entity, SVP, Vertical, Month or Quarter; filter by group, entity, SVP, vertical, kind and year. Shows outcome totals (actual vs target) for the six results every item has (registrations, attendees, leads, contacts, customer accounts invited and attending), spend, and efficiency (no-show rate, cost per lead, cost per contact, accounts attending vs invited, cost per attending account). KPI cards, chart, Excel export.
-- **Settings:** manage entities and groups (with collapsible per-group budgets), SVPs, verticals, activity types, statuses, users, yearly budgets and budget codes, plus the Data management section described above. Bulk import from any Excel file is also here.
+- **Budget:** every budget line (one cost, one date, one entity). Year buttons, cluster, entity,
+  search, Excel-style column filters and a column chooser. The card on top shows the yearly budget,
+  planned, spent and what is left, per budget code too. A line can be split evenly across months,
+  new or existing. **A&P planning file** fills the finance template (OBI EUR) for a year.
+- **Campaigns & events:** the timeline. Filters for year, quarter, cluster, SVP and vertical (these
+  three take several values), entity, kind, month, country and search; group by and color by.
+  Badges: green euro = our budget, purple = paid in full by a partner, another entity or global
+  marketing. Items not confirmed yet (TBC) are shaded. Click an item for its card, with Duplicate
+  and Edit. **Download** gives the agenda slide (PowerPoint) or the events viewer (one HTML file
+  with the events built in, for anyone, without amounts).
+- **Reporting:** monthly matrix per entity with forecast, actual and difference rows, yearly
+  budget and variance; charts with labels (amount and/or percentage); Excel export.
+- **Outcomes:** the six results per item (registrations, attendees, leads, contacts, customer
+  accounts invited and attending) with spend and efficiency KPIs, cards, chart, Excel export.
+- **Settings:** budget structure (M1 zone > cluster > entity, yearly budgets, budget codes, who may
+  see each year's budget), lists (SVPs, verticals, event types, A&P categories, statuses,
+  countries), users and roles, data and sharing, deleted items, Excel import.
+
+Each year's budget can be hidden until an admin releases it (Everyone, Admins and budget owners,
+or Admins only). Lists have Active from / Until years, and forms only offer what is active in the
+item's year. Totals only count entities active in the year.
 
 ## File map
 
-- `index.html` - app shell, tabs, login screen
-- `css/styles.css` - all styling
-- `js/api.js` - local storage backend, plus export/import/merge helpers
-- `js/state.js` - shared state, formatters, modal helpers
-- `js/budget.js` - Budget tab
-- `js/timeline.js` - Campaigns & Timeline tab (Gantt, campaign editor with budget + outcomes)
-- `js/reporting.js` - Reporting tab + Excel export
-- `js/outcomes.js` - Outcomes tab (results + budget, efficiency) + Excel export
-- `js/settings.js` - Settings tab
-- `js/import.js` - generic Excel importer
-- `js/app.js` - bootstrap, login, tab routing
+- `index.html` - app shell, tabs, login screen, script tags (cache-busted with `?v=<version>`)
+- `css/styles.css` - all styling, with the light and dark color variables at the top
+- `js/config.js` - version; `js/env.js` - "dev" or "prod" (the only file that differs)
+- `js/theme.js` - light / dark / system theme
+- `js/api.js` - local storage, export / import helpers
+- `js/state.js` - shared state, lookups, formatters, modal helpers, budget visibility
+- `js/share.js` - File System Access helpers for the team folder
+- `js/data.js` - publish / pull, setup sync, passwords sync, Data & sharing
+- `js/auth.js`, `js/users.js` - login, roles, passwords, users
+- `js/budget.js` - Budget tab and budget line form
+- `js/apfile.js` - A&P planning file (fills `templates/TEMPLATE_OBI_EUR_AP.xlsx`)
+- `js/timeline.js` - Campaigns & events tab, event form, card, events viewer download
+- `js/pptexport.js` - agenda slide (PowerPoint)
+- `js/reporting.js`, `js/repcharts.js` - Reporting tab and its charts
+- `js/outcomes.js` - Outcomes tab
+- `js/structure.js` - Settings > Budget structure
+- `js/settings.js` - other Settings sections
+- `js/inbox.js` - email inbox; `js/import.js` - Excel import; `js/cleanup.js` - one-time cleanups
+- `js/trash.js` - deleted items
+- `js/help.js` - online help
+- `js/app.js` - start-up, login, tab routing
+- `templates/` - the finance A&P template and the events viewer page
 
-## Share with the team via GitHub Pages
+Libraries from CDNs: SheetJS (Excel), Chart.js, PptxGenJS, JSZip.
 
-The app is static files, so it can be hosted on GitHub Pages and shared with the team by a
-link. Your data is NOT hosted: each person's dataset lives only in their own browser, and is
-shared by emailing JSON exports (Settings > Data management > Export / Merge).
+## Hosting and privacy
 
-Privacy and the `.gitignore`: the included `.gitignore` excludes `*.json` and `_backups/`,
-so your data can never be committed by accident. Only the code goes to GitHub.
-
-Caveat: a Pages site and its code are readable by anyone with the link, including the
-hashed admin pin and the master code. On a public Pages site the pin/role lock is
-effectively cosmetic. That is fine here because the data stays local; just do not treat the
-pin as real security. Real enforcement comes with the SharePoint move.
-
-### Update and publish
-
-The app lives in the repo at `apps/marketing-hub`. To publish a change, edit the files
-there, then from the repo root run:
-
-```
-cd ~/my-apps
-git add -A
-git commit -m "Update Marketing Hub"
-git push
-```
-
-If GitHub Pages is on for the repo (Settings > Pages > Build and deployment > Source:
-"Deploy from a branch", Branch: `main`, folder `/ (root)`), the app updates about a minute
-later at:
-
-```
-https://gerritdenayer.github.io/my-apps/apps/marketing-hub/
-```
-
-Note: the repo is private. GitHub Pages from a private repo needs a paid GitHub plan; on the
-free plan the repo would have to be public for Pages to serve it. Either way your data stays
-private, since it never leaves the browser.
-
-## Notes
-
-- Local storage is per-browser and per-address. Opening the app from a file on disk and
-  from the Pages link are two separate datasets; move data between them with Export/Import.
-- Local storage is per-browser. If you use Chrome at home and Edge at work, those are two separate datasets.
-- Clearing browser data (cookies + site data) will wipe the app's data. Export regularly.
-- The IT spec for moving to enterprise SharePoint storage is in `IT-SPEC-multi-tenant-SharePoint.md` if you decide to go that route later.
+The app is static files on GitHub Pages. The repository is public, so the code (including the
+hashed admin pin) can be read by anyone; the data never goes to GitHub, because it lives in the team
+folder and the browser. Never commit exported JSON files. `.gitignore` keeps the local CLAUDE.md
+files out of the repository. Treat roles and the pin as a
+convenience, not as security: what really protects the data is access to the team folder.
 
 ## Email inbox
 

@@ -168,6 +168,8 @@
         <tr><td>I deleted something by mistake</td><td>An admin restores it in Settings &gt; Deleted items.</td></tr>
         <tr><td>The agenda has many slides</td><td>Use fewer details per box, or filter on one cluster or quarter.</td></tr>
         <tr><td>I work on two computers</td><td>Publish on the first before you switch, then click the <b>Shared</b> status on the second.</td></tr>
+        <tr><td>The login says "The shared folder is not answering"</td><td>The browser could not read the team folder within a few seconds, usually because OneDrive is not running or the files are online only. You can still log in, but you may not see the latest data. Start OneDrive, set the folder to <b>Always Keep on This Device</b>, and reload. If Finder opens the files but Chrome does not, reconnect the folder with <b>Connect to another shared folder...</b> and pick the same folder again.</td></tr>
+        <tr><td>The yearly budget differs between pages</td><td>Every page takes the yearly budget from Settings &gt; Budget structure &gt; Budget, counting only entities that are active in that year. An amount stored on an entity that has ended does not count; make the entity active again if it should.</td></tr>
       </table>` },
 
     { id: "new", title: "What's new", tabs: [], html: `<p class="muted small">After each new release, a short overview pops up once when you open the app. The full release notes are here.</p><div id="help-news" class="muted">Loading...</div>` },
