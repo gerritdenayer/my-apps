@@ -67,6 +67,9 @@
     #tab-timeline .tl-bar.tl-on-dark{color:var(--fg-ffffff);text-shadow:0 0 2px color-mix(in srgb,var(--fg-141414) 55%,transparent)}
     #tab-timeline .tl-bar.tl-on-light{color:var(--fg-141414)}
     #tab-timeline .tl-bar.tl-tbc.tl-on-dark::after{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--fg-141414) 22%,transparent) 0 4px,transparent 4px 8px)}
+    #tab-timeline .tl-dlmenu{background:var(--bg-ffffff);border:1px solid var(--bd-d1d5db);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.18);padding:4px;z-index:300;min-width:190px}
+    #tab-timeline .tl-dlmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;font-size:13px;cursor:pointer;border-radius:6px;color:var(--fg-1a1a1a)}
+    #tab-timeline .tl-dlmenu button:hover{background:var(--bg-f0f1f4)}
     #tab-timeline .tl-paid{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:14px;border-radius:50%;background:var(--bg-534ab7);color:var(--fg-ffffff);margin-right:5px}
     #tab-timeline .tl-paid svg{width:10px;height:10px}
     #tab-timeline .tl-eur{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:14px;border-radius:50%;background:var(--bg-3b6d11);color:var(--fg-ffffff);font-weight:700;font-size:10px;margin-right:5px}
@@ -259,7 +262,7 @@
             ${opt([["kind","Event / Campaign"],["goal","Goal"],["campaign","Campaign"],["cluster","Cluster"],["entity","Organising entity"],["type","Event type"],["svp","SVP"],["vertical","Vertical"]],view.colorBy)}
           </select></div>
         <div class="bar-spacer"></div>
-        <div><label>&nbsp;</label><div><button id="tl-ppt" class="secondary" title="Download the current filtered view as a roadmap slide (PowerPoint)">Download agenda</button></div></div>
+        <div><label>&nbsp;</label><div><div style="position:relative"><button id="tl-dl" class="secondary" aria-haspopup="true" title="Download the agenda slide or a viewer file to share">Download ▾</button><div id="tl-dlmenu" class="tl-dlmenu" style="position:absolute;right:0;top:calc(100% + 4px);display:none"><button type="button" id="tl-ppt" title="The current filtered view as a roadmap slide">Agenda (PowerPoint)</button><button type="button" id="tl-viewer" title="One HTML file with all campaigns and events built in, to share with anyone. No budget amounts.">Events viewer (HTML)</button></div></div></div></div>
         <div><label>&nbsp;</label><div><button id="tl-add" class="primary" title="New campaign or event">+ New</button></div></div>
       </div>
       <div class="tl-sub">
@@ -296,8 +299,16 @@
     S.moreFilters("timeline", root.querySelector(".tl-searchbox"), [
       root.querySelector(".tl-more-kind"), root.querySelector(".tl-more-month"),
       pick("#tl-m1"), pick("#tl-entity"), pick("#tl-country")]);
+    const dlBtn=root.querySelector("#tl-dl"), dlMenu=root.querySelector("#tl-dlmenu");
+    if(dlBtn){
+      dlBtn.onclick=(ev)=>{ ev.stopPropagation(); dlMenu.style.display = dlMenu.style.display==="none" ? "block" : "none"; };
+      document.addEventListener("click",()=>{ if(dlMenu) dlMenu.style.display="none"; });
+    }
+    const vBtn=root.querySelector("#tl-viewer");
+    if(vBtn) vBtn.onclick=()=>{ dlMenu.style.display="none"; downloadViewer(); };
     const pptBtn=root.querySelector("#tl-ppt");
     if(pptBtn) pptBtn.onclick=()=>{
+      dlMenu.style.display="none";
       if(!window.MB_PPT) return S.toast("Export not available.","error");
       openAgendaOptions();
     };
@@ -345,6 +356,44 @@
     panel.querySelectorAll("input").forEach(c=>c.onchange=sync);
     panel.querySelector(".ms-clear").onclick=()=>{ panel.querySelectorAll("input").forEach(c=>c.checked=false); sync(); };
     if(!msListening){ msListening=true; document.addEventListener("click",()=>{ msOpen=""; document.querySelectorAll("#tab-timeline .ms-panel").forEach(p=>p.classList.add("hidden")); }); }
+  }
+  // Events viewer: a copy of templates/events-viewer.html with a snapshot of all campaigns and
+  // events built in, so the file works on its own for anyone. Only what the viewer shows goes in:
+  // no budget lines, amounts, outcomes or co-funding, and from users only their names.
+  async function downloadViewer(){
+    try{
+      const res=await fetch("templates/events-viewer.html",{cache:"no-store"});
+      if(!res.ok) throw new Error("the viewer template is missing");
+      const html=await res.text();
+      const st=S.state.data.settings||{};
+      const pick=(list,keys)=>(list||[]).map(x=>{ const o={}; keys.forEach(k=>{ if(x[k]!==undefined) o[k]=x[k]; }); return o; });
+      const settings={
+        entities:pick(st.entities,["id","name","group","m1"]),
+        users:pick(st.users,["id","name"]),
+        svps:pick(st.svps,["id","name"]), svpAliases:st.svpAliases||{},
+        verticals:pick(st.verticals,["id","name"]),
+        countries:pick(st.countries,["id","name"]),
+        activityTypes:pick(st.activityTypes,["id","name"]),
+      };
+      const KEEP=["id","name","kind","start","end","entityId","cluster","entity","ownerId","owner","svpId","verticalId","campaignId","activityTypeId","goal","countryIds","info","content","tbc","paidBy","paidByName","fullyPartnerFunded"];
+      const events=(S.state.data.events||[]).map(e=>{
+        const o={}; KEEP.forEach(k=>{ if(e[k]!==undefined && e[k]!=="") o[k]=e[k]; });
+        o.partners=(e.partners||[]).map(p=>({name:p.name, role:p.role||""}));
+        return o;
+      });
+      const by=(S.userById(S.state.currentUserId)||{}).name||"";
+      const embed={meta:{createdAt:new Date().toISOString(), by}, settings, events};
+      const tag=`<script>window.MB_EMBED=${JSON.stringify(embed).replace(/</g,"\\u003c")};<\/script>\n<script>`;
+      const at=html.lastIndexOf("<script>");
+      if(at<0) throw new Error("the viewer template is not valid");
+      const out=html.slice(0,at)+tag+html.slice(at+"<script>".length);
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([out],{type:"text/html"}));
+      a.download=`Marketing-events-${new Date().toISOString().slice(0,10)}.html`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      S.toast(`Events viewer downloaded (${events.length} campaigns and events). Share the file; it opens in any browser.`,"success");
+    }catch(err){ console.error(err); S.toast("Could not create the viewer: "+err.message,"error"); }
   }
   function opt(pairs,sel){ return pairs.map(([v,l])=>`<option ${sel===v?"selected":""} value="${v}">${l}</option>`).join(""); }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Events viewer to share. On Campaigns & events, "Download agenda" is now a "Download" menu with "Agenda (PowerPoint)" and "Events viewer (HTML)". The viewer is one file with all campaigns and events built in, which anyone can open in a browser without logging in: a timeline and a list, the same filters as the app, and the details of each item. It holds no budget lines, amounts, outcomes or co-funding, and from users only their names. The page it is made from is templates/events-viewer.html.
+
 ## [v5.3.19] - 2026-11-27 - Dark mode text fix
 
 ### Fixed
