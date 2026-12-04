@@ -1,0 +1,6 @@
+# Local settings and the index (may contain text from your files). Never on GitHub.
+.env
+data/
+.venv/
+__pycache__/
+*.pyc

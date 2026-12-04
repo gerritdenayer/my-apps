@@ -1,0 +1,162 @@
+diff --git a/apps/marketing-hub-dev/CHANGELOG.md b/apps/marketing-hub-dev/CHANGELOG.md
+index fe7772b..eef82f2 100644
+--- a/apps/marketing-hub-dev/CHANGELOG.md
++++ b/apps/marketing-hub-dev/CHANGELOG.md
+@@ -1,5 +1,10 @@
+ # Changelog
+ 
++## [Unreleased]
++
++### Fixed
++- The total on Settings > Budget could be lower than the yearly budget on the Budget tab. The Settings page only counted entities that are active in that year, while the Budget tab also counted an entity that is not active but still has an amount for that year. The Settings page now shows those entities too, marked "not active in <year>", with a note at the top that gives the amount and what to do. Both totals now match.
++
+ ## [v5.3.10] - 2026-11-23 - Split existing budget lines across months
+ 
+ ### Fixed
+diff --git a/apps/marketing-hub-dev/index.html b/apps/marketing-hub-dev/index.html
+index 9bdce74..8889a88 100644
+--- a/apps/marketing-hub-dev/index.html
++++ b/apps/marketing-hub-dev/index.html
+@@ -5,8 +5,8 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+   <title>Marketing Hub</title>
+   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+-  <script src="js/theme.js?v=5.3.10"></script>
+-  <link rel="stylesheet" href="css/styles.css?v=5.3.10" />
++  <script src="js/theme.js?v=5.3.11-dev.1"></script>
++  <link rel="stylesheet" href="css/styles.css?v=5.3.11-dev.1" />
+   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+@@ -100,27 +100,27 @@
+   <!-- Toast -->
+   <div id="toast" class="toast hidden"></div>
+ 
+-  <script src="js/env.js?v=5.3.10"></script>
+-  <script src="js/config.js?v=5.3.10"></script>
+-  <script src="js/api.js?v=5.3.10"></script>
+-  <script src="js/state.js?v=5.3.10"></script>
+-  <script src="js/auth.js?v=5.3.10"></script>
+-  <script src="js/budget.js?v=5.3.10"></script>
+-  <script src="js/timeline.js?v=5.3.10"></script>
+-  <script src="js/reporting.js?v=5.3.10"></script>
+-  <script src="js/repcharts.js?v=5.3.10"></script>
+-  <script src="js/outcomes.js?v=5.3.10"></script>
+-  <script src="js/structure.js?v=5.3.10"></script>
+-  <script src="js/pptexport.js?v=5.3.10"></script>
+-  <script src="js/share.js?v=5.3.10"></script>
+-  <script src="js/data.js?v=5.3.10"></script>
+-  <script src="js/cleanup.js?v=5.3.10"></script>
+-  <script src="js/users.js?v=5.3.10"></script>
+-  <script src="js/settings.js?v=5.3.10"></script>
+-  <script src="js/trash.js?v=5.3.10"></script>
+-  <script src="js/inbox.js?v=5.3.10"></script>
+-  <script src="js/help.js?v=5.3.10"></script>
+-  <script src="js/import.js?v=5.3.10"></script>
+-  <script src="js/app.js?v=5.3.10"></script>
++  <script src="js/env.js?v=5.3.11-dev.1"></script>
++  <script src="js/config.js?v=5.3.11-dev.1"></script>
++  <script src="js/api.js?v=5.3.11-dev.1"></script>
++  <script src="js/state.js?v=5.3.11-dev.1"></script>
++  <script src="js/auth.js?v=5.3.11-dev.1"></script>
++  <script src="js/budget.js?v=5.3.11-dev.1"></script>
++  <script src="js/timeline.js?v=5.3.11-dev.1"></script>
++  <script src="js/reporting.js?v=5.3.11-dev.1"></script>
++  <script src="js/repcharts.js?v=5.3.11-dev.1"></script>
++  <script src="js/outcomes.js?v=5.3.11-dev.1"></script>
++  <script src="js/structure.js?v=5.3.11-dev.1"></script>
++  <script src="js/pptexport.js?v=5.3.11-dev.1"></script>
++  <script src="js/share.js?v=5.3.11-dev.1"></script>
++  <script src="js/data.js?v=5.3.11-dev.1"></script>
++  <script src="js/cleanup.js?v=5.3.11-dev.1"></script>
++  <script src="js/users.js?v=5.3.11-dev.1"></script>
++  <script src="js/settings.js?v=5.3.11-dev.1"></script>
++  <script src="js/trash.js?v=5.3.11-dev.1"></script>
++  <script src="js/inbox.js?v=5.3.11-dev.1"></script>
++  <script src="js/help.js?v=5.3.11-dev.1"></script>
++  <script src="js/import.js?v=5.3.11-dev.1"></script>
++  <script src="js/app.js?v=5.3.11-dev.1"></script>
+ </body>
+ </html>
+diff --git a/apps/marketing-hub-dev/js/env.js b/apps/marketing-hub-dev/js/env.js
+index c96c629..d32611d 100644
+--- a/apps/marketing-hub-dev/js/env.js
++++ b/apps/marketing-hub-dev/js/env.js
+@@ -2,4 +2,4 @@
+ // (apps/marketing-hub) and dev (apps/marketing-hub-dev). A release copies everything else.
+ // build: the dev build number shown in the header ("5.2.0-dev.1"). tools/mh-dev-build.py raises
+ // it on every dev push; tools/mh-release.py starts a new series after each release.
+-window.MB_ENV = { name: "dev", build: "5.3.11-dev.0" };
++window.MB_ENV = { name: "dev", build: "5.3.11-dev.1" };
+diff --git a/apps/marketing-hub-dev/js/help.js b/apps/marketing-hub-dev/js/help.js
+index de739b8..6d1cffd 100644
+--- a/apps/marketing-hub-dev/js/help.js
++++ b/apps/marketing-hub-dev/js/help.js
+@@ -134,7 +134,7 @@
+     { id: "settings", title: "Settings", tabs: ["settings", "budget-structure", "data", "users", "trash"], admin: true, html: `
+       <table class="help-table">
+         <tr><td><b>Budget structure &gt; Entities setup</b></td><td>Entities with their cluster, M1 zone, default owner, budget code per year and active years. The active years decide which entities and clusters the forms and filters offer for a given year.</td></tr>
+-        <tr><td><b>Budget structure &gt; Budget</b></td><td>M1 zone &gt; cluster &gt; entity with each yearly budget. Admins set the numbers or copy last year forward, and choose who sees each year's budget (Everyone, Admins and budget owners, or Admins only); others can view it once it is released to them. Non-admins also get a read-only view of the entities setup.</td></tr>
++        <tr><td><b>Budget structure &gt; Budget</b></td><td>M1 zone &gt; cluster &gt; entity with each yearly budget. Admins set the numbers or copy last year forward, and choose who sees each year's budget (Everyone, Admins and budget owners, or Admins only); others can view it once it is released to them. Non-admins also get a read-only view of the entities setup. An entity that is not active in that year but still has an amount for it shows marked "not active in" the year, with a note at the top, so the total matches the Budget tab. Set its amount to 0 or make the entity active.</td></tr>
+         <tr><td><b>SVPs &amp; verticals</b></td><td>Two lists used for reporting on budget lines and events: <b>SVPs</b> (such as Data &amp; AI or Customer Experience) and <b>Verticals</b>, the industries (such as BFSI or Manufacturing). A budget line or event can have one of each. "N.A." (not applicable) is always in both lists. Click the years on a chip to set when it is used. If an item is in the wrong list, click its arrow to move it: the budget lines and events that use it move with it.</td></tr>
+         <tr><td><b>Event types &amp; A&amp;P</b></td><td>Event types (the means: Event, Tradeshow, ABM...) with their default A&amp;P category, and the A&amp;P categories budget lines are filed under. Each can have years (Active from / Until).</td></tr>
+         <tr><td><b>Countries, Statuses</b></td><td>The other lists used in budget lines and events. Statuses can have years too.</td></tr>
+diff --git a/apps/marketing-hub-dev/js/structure.js b/apps/marketing-hub-dev/js/structure.js
+index e60cd81..c4a23d3 100644
+--- a/apps/marketing-hub-dev/js/structure.js
++++ b/apps/marketing-hub-dev/js/structure.js
+@@ -24,6 +24,9 @@
+       .bs-code{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--bg-f1f5f9);color:var(--fg-475569);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+       .bs-ent-amt{font-variant-numeric:tabular-nums;color:var(--fg-111111)}
+       .bs-ent.zero .bs-ent-amt{color:var(--fg-9ca3af)}
++      .bs-off{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--bg-fff7ed);color:var(--fg-c2410c);font-size:11px;white-space:nowrap}
++      .bs-ent-off .bs-ent-name{font-style:italic}
++      .bs-warn{margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd-fed7aa);border-radius:8px;background:var(--bg-fff7ed);color:var(--fg-7c2d12);font-size:13px}
+       #tab-budget-structure .bs-amt-input{width:120px;text-align:right;font-size:13px;padding:3px 6px}
+       .bs-cluster-total{font-variant-numeric:tabular-nums}
+       .bs-empty{color:var(--fg-6b7280)}
+@@ -52,8 +55,11 @@
+     // they are part of the setup, which only admins publish. Everyone else can view.
+     const canEdit = !window.MB_AUTH || window.MB_AUTH.canSeeSettings();
+     const allEnts = data.settings.entities || [];
+-    // Only show entities that are in use for the selected year (year-aware structure).
+-    const ents = allEnts.filter((e) => S.entityActiveInYear(e, view.year));
++    // Entities in use for the selected year, plus any entity that is not active that year but
++    // still has a budget amount for it (shown marked, so the total matches the Budget tab).
++    const ybRaw = ((data.settings.yearlyBudgets || {})[view.year]) || {};
++    const ents = allEnts.filter((e) => S.entityActiveInYear(e, view.year) || +ybRaw[e.id]);
++    const inactive = (e) => !S.entityActiveInYear(e, view.year);
+ 
+     const ybAll = data.settings.yearlyBudgets || (data.settings.yearlyBudgets = {});
+     if (canEdit && !ybAll[view.year]) ybAll[view.year] = {};
+@@ -82,6 +88,11 @@
+       return;
+     }
+ 
++    const offList = ents.filter(inactive);
++    if (offList.length) {
++      const offSum = offList.reduce((t, e) => t + (+yb[e.id] || 0), 0);
++      html += `<div class="bs-warn">${S.fmtMoney(offSum)} of the ${view.year} budget is on ${offList.length} ${offList.length === 1 ? "entity that is" : "entities that are"} not active in ${view.year}: ${offList.map((e) => S.escapeHtml(e.name)).join(", ")}. ${offList.length === 1 ? "It is" : "They are"} marked below. Set the amount to 0 in Edit budgets, or make the entity active in Settings &gt; Budget structure &gt; Entities setup.</div>`;
++    }
+     if (ents.length === 0) {
+       html += allEnts.length === 0
+         ? `<p class="bs-empty">No entities yet. Add them in Settings &gt; Budget structure &gt; Entities setup.</p>`
+@@ -112,7 +123,8 @@
+                       ? `<input class="bs-amt-input" data-id="${e.id}" type="number" step="100" value="${amt}" />`
+                       : `<span class="bs-ent-amt">${amt ? S.fmtMoney(amt) : "-"}</span>`;
+                     const code = bc[e.id] ? `<span class="bs-code" title="Budget code ${view.year}">${S.escapeHtml(bc[e.id])}</span>` : "";
+-                    return `<div class="bs-ent${amt ? "" : " zero"}"><span class="bs-ent-name">${S.escapeHtml(e.name)}${code}</span>${right}</div>`;
++                    const off = inactive(e) ? `<span class="bs-off" title="This entity is not active in ${view.year} (Settings > Budget structure > Entities setup), but it still has a ${view.year} budget. Set the amount to 0 or make the entity active.">not active in ${view.year}</span>` : "";
++                    return `<div class="bs-ent${amt ? "" : " zero"}${off ? " bs-ent-off" : ""}"><span class="bs-ent-name">${S.escapeHtml(e.name)}${code}${off}</span>${right}</div>`;
+                   }).join("")}
+                 </div>`;
+             }).join("")}
+@@ -128,7 +140,7 @@
+   function recalc(root) {
+     const data = S.state.data;
+     const yb = (data.settings.yearlyBudgets || {})[view.year] || {};
+-    const ents = (data.settings.entities || []).filter((e) => S.entityActiveInYear(e, view.year));
++    const ents = (data.settings.entities || []).filter((e) => S.entityActiveInYear(e, view.year) || +yb[e.id] || root.querySelector(`.bs-amt-input[data-id="${e.id}"]`));
+     const cT = {}, mT = {}; let grand = 0;
+     ents.forEach((e) => {
+       const v = yb[e.id] || 0, m = m1Key(e), c = clKey(e);

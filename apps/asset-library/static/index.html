@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Library</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --accent: #ff7900; --accent-soft: #fff1e5; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; gap: 18px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+  header h1 span { color: var(--accent); }
+  #q { flex: 1; max-width: 720px; font-size: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
+  #q:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #bbb; display: inline-block; }
+  .dot.ok { background: #2e9e5b; } .dot.bad { background: #d6453d; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 20px 24px; }
+  aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 0 8px; }
+  aside h3:first-child { margin-top: 0; }
+  .chip { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip small { color: var(--muted); } .chip.on small { color: #ffe3cc; }
+  #summary { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--accent); }
+  .thumb { height: 140px; background: #efefeb; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb.doc { background: #e9e9e4; padding: 10px; }
+  .thumb.doc img { object-fit: contain; box-shadow: 0 1px 4px rgba(0,0,0,.15); background: #fff; }
+  #drawer img.big.doc { box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  .badge { font-weight: 700; font-size: 13px; letter-spacing: .04em; padding: 8px 12px; border-radius: 8px; color: #fff; }
+  .k-word { background: #2b5797; } .k-powerpoint { background: #c43e1c; } .k-excel { background: #1e7145; }
+  .k-pdf { background: #b30b00; } .k-text { background: #555; } .k-image { background: #7a4fa3; }
+  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .title { font-weight: 600; }
+  .name { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .syn { font-size: 13px; color: #3a3a37; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 11px; background: var(--accent-soft); color: #9a4700; border-radius: 4px; padding: 1px 6px; }
+  .warn { font-size: 11px; color: #a33; }
+  #empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  #drawer { position: fixed; top: 0; right: 0; width: min(520px, 100%); height: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.08); transform: translateX(100%); transition: transform .2s; z-index: 10; overflow-y: auto; padding: 24px; }
+  #drawer.open { transform: none; }
+  #drawer h2 { margin: 0 0 4px; font-size: 20px; }
+  #drawer .meta { font-size: 13px; color: var(--muted); margin-bottom: 16px; word-break: break-all; }
+  #drawer img.big { width: 100%; border-radius: 8px; margin-bottom: 12px; }
+  #drawer .actions { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+  #drawer label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: block; margin: 16px 0 6px; }
+  #drawer input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  #drawer pre { white-space: pre-wrap; font: 12px/1.5 ui-monospace, Menlo, monospace; background: #f7f7f5; padding: 12px; border-radius: 8px; max-height: 300px; overflow: auto; }
+  .close { position: absolute; top: 16px; right: 16px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } .status span.lbl { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Asset <span>Library</span></h1>
+  <input id="q" type="search" placeholder="Search by topic, customer, file name..." autofocus>
+  <div class="status">
+    <span class="dot" id="aiDot"></span><span class="lbl" id="statusText">Loading...</span>
+    <button id="reindex" title="Check the library for new or changed files now">Index now</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h3>Type</h3>
+    <div id="kinds"></div>
+    <h3>Tags</h3>
+    <div id="tags"></div>
+  </aside>
+  <section>
+    <div id="summary"></div>
+    <div id="grid"></div>
+    <div id="empty" hidden>No files found.</div>
+  </section>
+</main>
+<div id="drawer"></div>
+
+<script>
+const KINDS = { word: "Word", powerpoint: "PowerPoint", excel: "Excel", pdf: "PDF", image: "Images", text: "Text" };
+const BADGE = { word: "DOCX", powerpoint: "PPTX", excel: "XLSX", pdf: "PDF", image: "IMG", text: "TXT" };
+const state = { q: "", kind: "", tag: "" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+function renderKinds(stats) {
+  $("#kinds").innerHTML = Object.entries(KINDS)
+    .filter(([k]) => stats.by_kind[k])
+    .map(([k, label]) => `<span class="chip ${state.kind === k ? "on" : ""}" data-kind="${k}">${label} <small>${stats.by_kind[k]}</small></span>`)
+    .join("") || "<small>Nothing indexed yet</small>";
+}
+
+async function loadTags() {
+  const tags = await api("/api/tags");
+  $("#tags").innerHTML = tags.map((t) =>
+    `<span class="chip ${state.tag === t.tag ? "on" : ""}" data-tag="${esc(t.tag)}">${esc(t.tag)} <small>${t.count}</small></span>`).join("");
+}
+
+async function loadStats() {
+  const s = await api("/api/stats");
+  renderKinds(s);
+  const ai = s.ai;
+  const ready = ai === "disabled" || (ai.ollama && ai.llm && ai.embed);
+  $("#aiDot").className = "dot " + (ready ? "ok" : "bad");
+  const pending = (s.by_status.no_ai || 0) + (s.by_status.pending || 0);
+  $("#statusText").textContent = `${s.total} files` + (s.indexing ? " · indexing..." : "") +
+    (!ready ? " · AI not ready" : "") + (pending ? ` · ${pending} waiting for AI` : "");
+  return s;
+}
+
+function card(f) {
+  const thumb = f.has_thumb > 0
+    ? `<img loading="lazy" src="/api/files/${f.id}/thumb?v=${encodeURIComponent(f.indexed_at || "")}" alt="">`
+    : `<span class="badge k-${f.kind}">${BADGE[f.kind] || "FILE"}</span>`;
+  const tags = [...f.manual_tags, ...f.tags].slice(0, 6).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  const warn = f.status !== "done" ? `<div class="warn">${f.status === "no_ai" ? "No summary yet" : esc(f.status)}</div>` : "";
+  return `<div class="card" data-id="${f.id}">
+    <div class="thumb ${f.kind !== "image" && f.has_thumb > 0 ? "doc" : ""}">${thumb}</div>
+    <div class="body">
+      <div class="title">${esc(f.title || f.name)}</div>
+      <div class="name">${esc(f.name)}</div>
+      <div class="syn">${esc(f.synopsis)}</div>
+      <div class="tags">${tags}</div>${warn}
+    </div></div>`;
+}
+
+let searchSeq = 0;
+async function runSearch() {
+  const seq = ++searchSeq;
+  const params = new URLSearchParams({ q: state.q, kind: state.kind, tag: state.tag, limit: 120 });
+  const results = await api("/api/search?" + params);
+  if (seq !== searchSeq) return;
+  $("#grid").innerHTML = results.map(card).join("");
+  $("#empty").hidden = results.length > 0;
+  const filters = [state.q && `"${state.q}"`, state.kind && KINDS[state.kind], state.tag && `#${state.tag}`].filter(Boolean);
+  $("#summary").textContent = filters.length ? `${results.length} result(s) for ${filters.join(" + ")}` : "Most recent files";
+}
+
+async function openFile(id) {
+  const f = await api(`/api/files/${id}`);
+  const img = f.has_thumb > 0 ? `<img class="big ${f.kind !== "image" ? "doc" : ""}" src="/api/files/${f.id}/thumb?v=${encodeURIComponent(f.indexed_at || "")}" alt="">` : "";
+  const tags = f.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join(" ");
+  $("#drawer").innerHTML = `
+    <button class="close" onclick="closeDrawer()">Close</button>
+    ${img}
+    <h2>${esc(f.title || f.name)}</h2>
+    <div class="meta">${esc(f.name)}<br>${esc(f.folder)}<br>${(f.size / 1024 / 1024).toFixed(2)} MB · modified ${new Date(f.mtime * 1000).toLocaleDateString()}${f.doc_type ? " · " + esc(f.doc_type) : ""}${f.language ? " · " + esc(f.language) : ""}</div>
+    <div class="actions">
+      <button class="primary" onclick="reveal(${f.id})">Show in Finder</button>
+      <a href="/api/files/${f.id}/download"><button>Download</button></a>
+    </div>
+    <div>${esc(f.synopsis) || "<i>No summary yet.</i>"}</div>
+    <label>AI tags</label><div class="tags">${tags || "<small>none</small>"}</div>
+    <label>Your own tags (comma separated, press Enter to save)</label>
+    <input id="manualTags" value="${esc(f.manual_tags.join(", "))}" onkeydown="if(event.key==='Enter')saveTags(${f.id})">
+    ${f.error ? `<label>Problem</label><div class="warn">${esc(f.error)}</div>` : ""}
+    ${f.text_excerpt ? `<label>Extracted text (start)</label><pre>${esc(f.text_excerpt.slice(0, 3000))}</pre>` : ""}`;
+  $("#drawer").classList.add("open");
+}
+function closeDrawer() { $("#drawer").classList.remove("open"); }
+async function reveal(id) { try { await api(`/api/files/${id}/reveal`, { method: "POST" }); } catch (e) { alert(e.message); } }
+async function saveTags(id) {
+  const manual_tags = $("#manualTags").value.split(",").map((t) => t.trim()).filter(Boolean);
+  await api(`/api/files/${id}/tags`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manual_tags }) });
+  loadTags(); runSearch(); openFile(id);
+}
+
+let timer;
+$("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; runSearch(); }, 300); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+$("#grid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) openFile(c.dataset.id); });
+$("#kinds").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; state.kind = state.kind === c.dataset.kind ? "" : c.dataset.kind; loadStats(); runSearch(); });
+$("#tags").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; state.tag = state.tag === c.dataset.tag ? "" : c.dataset.tag; loadTags(); runSearch(); });
+$("#reindex").addEventListener("click", async () => { await api("/api/reindex", { method: "POST" }); setTimeout(loadStats, 500); });
+
+loadStats(); loadTags(); runSearch();
+setInterval(async () => { const s = await loadStats(); if (s.indexing) { loadTags(); if (!state.q) runSearch(); } }, 10000);
+</script>
+</body>
+</html>
