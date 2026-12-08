@@ -1,6 +1,6 @@
 # Asset Library
 
-Indexes a folder of files (Word, PowerPoint, Excel, PDF, images), writes a short synopsis and tags for each one with a local AI model, and gives you a search page to find them back. New and changed files are picked up automatically.
+Indexes a folder of files (Word, PowerPoint, Excel, PDF, web pages, images), writes a short synopsis and tags for each one with a local AI model, and gives you a search page to find them back. New and changed files are picked up automatically.
 
 Everything runs on your own computer. No file content goes to an outside AI service.
 
@@ -49,6 +49,12 @@ After this, the app starts on its own when you log in and restarts if it ever cr
 | See what it is doing | `tail -f ~/Library/Logs/AssetLibrary/app.log` (Ctrl+C to stop watching) |
 | Stop and remove the automatic start | `./uninstall-background.sh` |
 
+## Adding folders and files from the page
+
+- **Settings** (top right): add or remove library folders, exclude subfolders, and choose the upload folder. Use **Browse** to pick a folder on your Mac, or paste a path (in Finder, hold Option and right-click a folder, then "Copy as Pathname"). Changes are saved in `data/settings.json` and take priority over `LIBRARY_PATHS`, `EXCLUDE_PATHS` and `UPLOAD_PATH` in `.env`.
+- **Upload** (or drag files onto the page): files are copied into the upload folder and indexed right away. By default that is `Asset Library Uploads` inside the first library folder.
+- Removing a library folder only removes its files from the index. The files stay on your disk.
+
 ## Useful commands
 
 | What | Command |
@@ -63,6 +69,7 @@ After this, the app starts on its own when you log in and restarts if it ever cr
 | Setting | Meaning |
 |---|---|
 | `LIBRARY_PATHS` | Folder(s) to index, separated by `;` |
+| `EXCLUDE_PATHS` | Folders to leave out, separated by `;` |
 | `LLM_MODEL` | Model for summaries and images. `gemma3:4b` is faster, `gemma3:12b` writes better summaries |
 | `EMBED_MODEL` | Model for meaning search (`bge-m3` handles Dutch, French and English) |
 | `SUMMARY_LANGUAGE` | Language of synopses and tags |
@@ -70,6 +77,9 @@ After this, the app starts on its own when you log in and restarts if it ever cr
 | `SCAN_INTERVAL_MINUTES` | How often to check for new files |
 | `PREVIEWS_ENABLED` | `true` to make pictures of the first slide or page |
 | `SOFFICE_PATH` | Where LibreOffice is, if it is not in the usual place |
+| `ALLOW_UPLOAD` | `true` shows the Upload button and allows drag and drop |
+| `MAX_UPLOAD_MB` | Largest file you can upload |
+| `ALLOW_DELETE` | `true` shows a Move to Trash button. Files go to the Trash, never deleted permanently |
 | `HOST` / `PORT` | Who can open the page. `127.0.0.1` means only this Mac |
 
 Changing the model or language only affects files indexed after the change. Delete the `data` folder to redo everything.
@@ -83,6 +93,7 @@ Changing the model or language only affects files indexed after the change. Dele
 - Old Office formats (`.doc`, `.ppt`) are listed and searchable by name, but their content is not read. Save them as `.docx` or `.pptx` to include the content.
 - Scanned PDFs without a text layer get no summary.
 - PowerPoint and Word previews need LibreOffice. Without it, they show a type badge. Excel files always show a badge.
+- Move to Trash on a OneDrive file also removes it from OneDrive (it goes to the OneDrive recycle bin).
 - "Show in Finder" only works when the app runs on your own Mac.
 
 ## Later: running it for the team

@@ -160,3 +160,50 @@ def make_preview(path: Path, kind: str, file_id: int) -> bool:
         return True
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+# ---------- Dates ----------
+
+def _parse_iso(value: str):
+    from datetime import datetime
+    try:
+        ts = datetime.fromisoformat(value.strip().replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+    return ts if ts > 631152000 else None  # ignore dates before 1990 (template leftovers)
+
+
+def office_created(path: Path):
+    """Creation date written inside Word, PowerPoint and Excel files (survives copies and downloads)."""
+    import re
+    import zipfile
+
+    if path.suffix.lower() not in (".docx", ".pptx", ".xlsx"):
+        return None
+    try:
+        with zipfile.ZipFile(path) as z:
+            xml = z.read("docProps/core.xml").decode("utf-8", "ignore")
+    except Exception:
+        return None
+    m = re.search(r"<dcterms:created[^>]*>([^<]+)</dcterms:created>", xml)
+    return _parse_iso(m.group(1)) if m else None
+
+
+def created_date(path: Path, st):
+    return office_created(path) or getattr(st, "st_birthtime", None) or st.st_mtime
+
+
+def finder_date_added(path: Path):
+    """The 'Date Added' that Finder shows (macOS only). None when unknown."""
+    import platform
+    import subprocess
+    from datetime import datetime
+
+    if platform.system() != "Darwin":
+        return None
+    try:
+        out = subprocess.run(["mdls", "-raw", "-name", "kMDItemDateAdded", str(path)],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        return datetime.strptime(out, "%Y-%m-%d %H:%M:%S %z").timestamp()
+    except Exception:
+        return None

@@ -82,6 +82,10 @@ def init():
     global _fts_available
     with session() as conn:
         conn.executescript(SCHEMA)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(files)")}
+        for col, typ in (("created_at", "REAL"), ("added_at", "REAL")):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE files ADD COLUMN {col} {typ}")
         try:
             conn.executescript(FTS_SCHEMA)
             _fts_available = True

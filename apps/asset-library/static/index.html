@@ -22,12 +22,20 @@
   button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
   button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.danger { color: #b3261e; border-color: #e6b8b4; margin-left: auto; }
+  button.danger:hover { background: #fdecea; border-color: #b3261e; }
   main { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 20px 24px; }
   aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 0 8px; }
   aside h3:first-child { margin-top: 0; }
   .chip { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; cursor: pointer; user-select: none; }
   .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chip small { color: var(--muted); } .chip.on small { color: #ffe3cc; }
+  .seg { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 8px; }
+  .seg .chip { margin-right: 4px; }
+  select.small { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin-bottom: 8px; }
+  .date { font-size: 12px; color: var(--muted); }
+  .dates { display: grid; grid-template-columns: 90px 1fr; gap: 2px 8px; font-size: 13px; margin: 0 0 12px; }
+  .dates span:nth-child(odd) { color: var(--muted); }
   #summary { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
@@ -39,7 +47,23 @@
   #drawer img.big.doc { box-shadow: 0 1px 6px rgba(0,0,0,.2); }
   .badge { font-weight: 700; font-size: 13px; letter-spacing: .04em; padding: 8px 12px; border-radius: 8px; color: #fff; }
   .k-word { background: #2b5797; } .k-powerpoint { background: #c43e1c; } .k-excel { background: #1e7145; }
-  .k-pdf { background: #b30b00; } .k-text { background: #555; } .k-image { background: #7a4fa3; }
+  .k-pdf { background: #b30b00; } .k-text { background: #555; } .k-image { background: #7a4fa3; } .k-web { background: #0e7c86; }
+  #settings { position: fixed; top: 0; right: 0; width: min(560px, 100%); height: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.08); transform: translateX(100%); transition: transform .2s; z-index: 11; overflow-y: auto; padding: 24px; }
+  #settings.open { transform: none; }
+  #settings h2 { margin: 0 0 4px; font-size: 20px; }
+  #settings h4 { margin: 22px 0 4px; font-size: 14px; }
+  #settings p.help { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .pathrow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; font-size: 13px; word-break: break-all; }
+  .pathrow span { flex: 1; }
+  .pathrow button { padding: 3px 9px; font-size: 12px; }
+  .addrow { display: flex; gap: 6px; margin-top: 6px; }
+  .addrow input { flex: 1; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; }
+  .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .msg.err { color: #b3261e; } .msg.ok { color: #2e7d4f; }
+  #dropzone { position: fixed; inset: 0; background: rgba(255,121,0,.12); border: 3px dashed var(--accent); z-index: 20; display: none; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #9a4700; pointer-events: none; }
+  #dropzone.show { display: flex; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1d1d1b; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 30; display: none; max-width: 90%; }
+  #toast.show { display: block; }
   .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
   .title { font-weight: 600; }
   .name { font-size: 12px; color: var(--muted); word-break: break-all; }
@@ -68,10 +92,24 @@
   <div class="status">
     <span class="dot" id="aiDot"></span><span class="lbl" id="statusText">Loading...</span>
     <button id="reindex" title="Check the library for new or changed files now">Index now</button>
+    <button id="uploadBtn" title="Add files to the library (you can also drag files onto the page)">Upload</button>
+    <button id="settingsBtn" title="Library folders and settings">&#9881; Settings</button>
+    <input type="file" id="fileInput" multiple hidden>
   </div>
 </header>
 <main>
   <aside>
+    <h3>Sort</h3>
+    <div class="seg" id="sort">
+      <span class="chip on" data-sort="">Best match</span><span class="chip" data-sort="modified">Modified</span><span class="chip" data-sort="created">Created</span><span class="chip" data-sort="added">Added</span>
+    </div>
+    <h3>Date</h3>
+    <select class="small" id="dateField"><option value="modified">Modified</option><option value="created">Created</option><option value="added">Added</option></select>
+    <div class="seg" id="period">
+      <span class="chip on" data-period="">Any time</span><span class="chip" data-period="7d">Last 7 days</span><span class="chip" data-period="30d">Last 30 days</span><span class="chip" data-period="12m">Last 12 months</span><span class="chip" data-period="older">Older than a year</span>
+    </div>
+    <h3>Status</h3>
+    <div id="status"></div>
     <h3>Type</h3>
     <div id="kinds"></div>
     <h3>Tags</h3>
@@ -84,11 +122,17 @@
   </section>
 </main>
 <div id="drawer"></div>
+<div id="settings"></div>
+<div id="dropzone">Drop files to add them to the library</div>
+<div id="toast"></div>
 
 <script>
-const KINDS = { word: "Word", powerpoint: "PowerPoint", excel: "Excel", pdf: "PDF", image: "Images", text: "Text" };
-const BADGE = { word: "DOCX", powerpoint: "PPTX", excel: "XLSX", pdf: "PDF", image: "IMG", text: "TXT" };
-const state = { q: "", kind: "", tag: "" };
+const KINDS = { word: "Word", powerpoint: "PowerPoint", excel: "Excel", pdf: "PDF", image: "Images", web: "Web pages", text: "Text" };
+const BADGE = { word: "DOCX", powerpoint: "PPTX", excel: "XLSX", pdf: "PDF", image: "IMG", web: "HTML", text: "TXT" };
+const state = { q: "", kind: "", tag: "", allowDelete: false, sort: "", dateField: "modified", period: "", untagged: false };
+const FIELD = { modified: "mtime", created: "created_at", added: "added_at" };
+const LABEL = { modified: "Modified", created: "Created", added: "Added" };
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "unknown";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -113,7 +157,9 @@ async function loadTags() {
 
 async function loadStats() {
   const s = await api("/api/stats");
+  state.allowDelete = !!s.allow_delete;
   renderKinds(s);
+  $("#status").innerHTML = `<span class="chip ${state.untagged ? "on" : ""}" id="untaggedChip">Untagged files <small>${s.untagged}</small></span>`;
   const ai = s.ai;
   const ready = ai === "disabled" || (ai.ollama && ai.llm && ai.embed);
   $("#aiDot").className = "dot " + (ready ? "ok" : "bad");
@@ -121,6 +167,11 @@ async function loadStats() {
   $("#statusText").textContent = `${s.total} files` + (s.indexing ? " · indexing..." : "") +
     (!ready ? " · AI not ready" : "") + (pending ? ` · ${pending} waiting for AI` : "");
   return s;
+}
+
+function cardDate(f) {
+  const key = state.sort || (state.period ? state.dateField : "modified");
+  return `${LABEL[key]} ${fmtDate(f[FIELD[key]])}`;
 }
 
 function card(f) {
@@ -134,6 +185,7 @@ function card(f) {
     <div class="body">
       <div class="title">${esc(f.title || f.name)}</div>
       <div class="name">${esc(f.name)}</div>
+      <div class="date">${cardDate(f)}</div>
       <div class="syn">${esc(f.synopsis)}</div>
       <div class="tags">${tags}</div>${warn}
     </div></div>`;
@@ -142,13 +194,14 @@ function card(f) {
 let searchSeq = 0;
 async function runSearch() {
   const seq = ++searchSeq;
-  const params = new URLSearchParams({ q: state.q, kind: state.kind, tag: state.tag, limit: 120 });
+  const params = new URLSearchParams({ q: state.q, kind: state.kind, tag: state.tag, limit: 120, sort: state.sort, date_field: state.dateField, period: state.period, untagged: state.untagged });
   const results = await api("/api/search?" + params);
   if (seq !== searchSeq) return;
   $("#grid").innerHTML = results.map(card).join("");
   $("#empty").hidden = results.length > 0;
-  const filters = [state.q && `"${state.q}"`, state.kind && KINDS[state.kind], state.tag && `#${state.tag}`].filter(Boolean);
-  $("#summary").textContent = filters.length ? `${results.length} result(s) for ${filters.join(" + ")}` : "Most recent files";
+  const periodText = { "7d": "last 7 days", "30d": "last 30 days", "12m": "last 12 months", older: "older than a year" }[state.period];
+  const filters = [state.q && `"${state.q}"`, state.kind && KINDS[state.kind], state.tag && `#${state.tag}`, state.untagged && "untagged files", periodText && `${LABEL[state.dateField].toLowerCase()} ${periodText}`].filter(Boolean);
+  $("#summary").textContent = filters.length ? `${results.length} result(s) for ${filters.join(" + ")}` : (state.sort ? `All files, newest ${LABEL[state.sort].toLowerCase()} first` : "Most recently modified files");
 }
 
 async function openFile(id) {
@@ -159,18 +212,34 @@ async function openFile(id) {
     <button class="close" onclick="closeDrawer()">Close</button>
     ${img}
     <h2>${esc(f.title || f.name)}</h2>
-    <div class="meta">${esc(f.name)}<br>${esc(f.folder)}<br>${(f.size / 1024 / 1024).toFixed(2)} MB · modified ${new Date(f.mtime * 1000).toLocaleDateString()}${f.doc_type ? " · " + esc(f.doc_type) : ""}${f.language ? " · " + esc(f.language) : ""}</div>
+    <div class="meta">${esc(f.name)}<br>${esc(f.folder)}<br>${(f.size / 1024 / 1024).toFixed(2)} MB${f.doc_type ? " · " + esc(f.doc_type) : ""}${f.language ? " · " + esc(f.language) : ""}</div>
+    <div class="dates"><span>Created</span><span>${fmtDate(f.created_at)}</span><span>Modified</span><span>${fmtDate(f.mtime)}</span><span>Added</span><span>${fmtDate(f.added_at)}</span></div>
     <div class="actions">
       <button class="primary" onclick="reveal(${f.id})">Show in Finder</button>
       <a href="/api/files/${f.id}/download"><button>Download</button></a>
+      ${state.allowDelete ? `<button class="danger" onclick="trashFile(${f.id})">Move to Trash</button>` : ""}
     </div>
     <div>${esc(f.synopsis) || "<i>No summary yet.</i>"}</div>
     <label>AI tags</label><div class="tags">${tags || "<small>none</small>"}</div>
     <label>Your own tags (comma separated, press Enter to save)</label>
     <input id="manualTags" value="${esc(f.manual_tags.join(", "))}" onkeydown="if(event.key==='Enter')saveTags(${f.id})">
     ${f.error ? `<label>Problem</label><div class="warn">${esc(f.error)}</div>` : ""}
+    ${f.status !== "done" ? `<div class="actions"><button onclick="retry()">Try again now</button></div><div class="date">Files with a problem are also retried automatically on every indexing run. You can always add your own tags above.</div>` : ""}
     ${f.text_excerpt ? `<label>Extracted text (start)</label><pre>${esc(f.text_excerpt.slice(0, 3000))}</pre>` : ""}`;
   $("#drawer").classList.add("open");
+}
+async function trashFile(id) {
+  const f = await api(`/api/files/${id}`);
+  const cloud = f.path.includes("/CloudStorage/") ? "\n\nThis file is in OneDrive, so it is also removed there (and goes to the OneDrive recycle bin)." : "";
+  if (!confirm(`Move "${f.name}" to the Trash?\n\nYou can put it back from the Trash in Finder.${cloud}`)) return;
+  try {
+    await api(`/api/files/${id}/trash`, { method: "POST" });
+    closeDrawer(); loadStats(); loadTags(); runSearch();
+  } catch (e) { alert(e.message); }
+}
+async function retry() {
+  await api("/api/reindex", { method: "POST" });
+  alert("Indexing started. This file is retried as part of the run; check back in a few minutes.");
 }
 function closeDrawer() { $("#drawer").classList.remove("open"); }
 async function reveal(id) { try { await api(`/api/files/${id}/reveal`, { method: "POST" }); } catch (e) { alert(e.message); } }
@@ -182,11 +251,126 @@ async function saveTags(id) {
 
 let timer;
 $("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; runSearch(); }, 300); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeSettings(); } });
 $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) openFile(c.dataset.id); });
 $("#kinds").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; state.kind = state.kind === c.dataset.kind ? "" : c.dataset.kind; loadStats(); runSearch(); });
 $("#tags").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (!c) return; state.tag = state.tag === c.dataset.tag ? "" : c.dataset.tag; loadTags(); runSearch(); });
+function pick(container, attr, key) {
+  $(container).addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    state[key] = c.dataset[attr];
+    $(container).querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+    runSearch();
+  });
+}
+$("#status").addEventListener("click", (e) => { if (!e.target.closest(".chip")) return; state.untagged = !state.untagged; loadStats(); runSearch(); });
+pick("#sort", "sort", "sort");
+pick("#period", "period", "period");
+$("#dateField").addEventListener("change", (e) => { state.dateField = e.target.value; runSearch(); });
 $("#reindex").addEventListener("click", async () => { await api("/api/reindex", { method: "POST" }); setTimeout(loadStats, 500); });
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(text, ms = 5000) {
+  const t = $("#toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+// ---------- Settings panel ----------
+let settingsData = null;
+function pathRow(path, removeFn, label = "Remove") {
+  return `<div class="pathrow"><span>${esc(path)}</span><button onclick="${removeFn}('${encodeURIComponent(path)}')">${label}</button></div>`;
+}
+function addRow(id, placeholder, addFn, label = "Add") {
+  return `<div class="addrow">
+      <input id="${id}" placeholder="${placeholder}" onkeydown="if(event.key==='Enter')${addFn}()">
+      ${settingsData.can_browse ? `<button onclick="browseInto('${id}')">Browse...</button>` : ""}
+      <button class="primary" onclick="${addFn}()">${label}</button>
+    </div>`;
+}
+function renderSettings(msg = "", isErr = false) {
+  const d = settingsData;
+  $("#settings").innerHTML = `
+    <button class="close" onclick="closeSettings()">Close</button>
+    <h2>Library settings</h2>
+    <p class="help">Changes take effect right away. New folders are indexed on the next run${d.indexing ? " (a run is busy now, so after it finishes)" : ""}.</p>
+
+    <h4>Library folders</h4>
+    <p class="help">Everything inside these folders is indexed.</p>
+    ${d.library_paths.map((p) => pathRow(p, "removeLibrary")).join("")}
+    ${addRow("libPath", "Paste a folder path, or Browse", "addLibrary")}
+
+    <h4>Excluded folders</h4>
+    <p class="help">Folders inside the library that are left out, with everything in them.</p>
+    ${d.exclude_paths.length ? d.exclude_paths.map((p) => pathRow(p, "removeExclude", "Include again")).join("") : '<p class="help"><i>None</i></p>'}
+    ${addRow("exPath", "Paste a folder path, or Browse", "addExclude")}
+
+    <h4>Upload folder</h4>
+    <p class="help">Files you upload or drag onto the page are saved here. It must be inside a library folder.</p>
+    <div class="pathrow"><span>${esc(d.upload_path || "Not set")}</span></div>
+    ${addRow("upPath", "Paste a folder path, or Browse", "setUploadFolder", "Change")}
+
+    <div class="msg ${isErr ? "err" : "ok"}" id="settingsMsg">${esc(msg)}</div>
+    <p class="help" style="margin-top:18px">Tip: in Finder, hold Option and right-click a folder, then choose "Copy ... as Pathname".
+    Supported file types: ${d.supported.join(" ")}</p>`;
+}
+async function openSettings() {
+  settingsData = await api("/api/settings");
+  renderSettings();
+  closeDrawer();
+  $("#settings").classList.add("open");
+}
+function closeSettings() { $("#settings").classList.remove("open"); }
+async function settingsCall(url, path, okText) {
+  try {
+    settingsData = await api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) });
+    renderSettings(okText);
+    loadStats(); runSearch(); loadTags();
+  } catch (e) { renderSettings(e.message, true); }
+}
+const val = (id) => ($("#" + id) || {}).value || "";
+function addLibrary() { settingsCall("/api/settings/library", val("libPath"), "Folder added. It will be indexed on the next run."); }
+function addExclude() { settingsCall("/api/settings/exclude", val("exPath"), "Folder excluded. Its files leave the index on the next run."); }
+function setUploadFolder() { settingsCall("/api/settings/upload-folder", val("upPath"), "Upload folder changed."); }
+function removeLibrary(p) {
+  p = decodeURIComponent(p);
+  if (!confirm(`Remove this folder from the library?\n\n${p}\n\nIts files leave the index (and their summaries and your own tags with them). The files themselves stay where they are.`)) return;
+  settingsCall("/api/settings/library/remove", p, "Folder removed from the library.");
+}
+function removeExclude(p) { settingsCall("/api/settings/exclude/remove", decodeURIComponent(p), "Folder included again. It will be indexed on the next run."); }
+async function browseInto(id) {
+  toast("A folder picker opened on your Mac. It may be behind this window.", 6000);
+  try {
+    const r = await api("/api/choose-folder", { method: "POST" });
+    if (r.path) { $("#" + id).value = r.path; $("#" + id).focus(); }
+  } catch (e) { renderSettings(e.message, true); }
+}
+
+// ---------- Upload and drag and drop ----------
+async function uploadFiles(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+  const form = new FormData();
+  files.forEach((f) => form.append("files", f));
+  toast(`Uploading ${files.length} file(s)...`, 60000);
+  try {
+    const r = await api("/api/upload", { method: "POST", body: form });
+    let text = r.saved.length ? `${r.saved.length} file(s) added to ${r.folder.split("/").slice(-2).join("/")}. Summaries follow in a minute or two.` : "No files added.";
+    if (r.skipped.length) text += ` Skipped: ${r.skipped.join(", ")}`;
+    toast(text, 9000);
+    setTimeout(() => { loadStats(); runSearch(); }, 4000);
+    setTimeout(() => { loadStats(); runSearch(); loadTags(); }, 60000);
+  } catch (e) { toast("Upload failed: " + e.message, 9000); }
+}
+$("#uploadBtn").addEventListener("click", () => $("#fileInput").click());
+$("#fileInput").addEventListener("change", (e) => { uploadFiles(e.target.files); e.target.value = ""; });
+$("#settingsBtn").addEventListener("click", openSettings);
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("#dropzone").classList.add("show"); });
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("#dropzone").classList.remove("show"); });
+window.addEventListener("drop", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $("#dropzone").classList.remove("show"); uploadFiles(e.dataTransfer.files); });
 
 loadStats(); loadTags(); runSearch();
 setInterval(async () => { const s = await loadStats(); if (s.indexing) { loadTags(); if (!state.q) runSearch(); } }, 10000);

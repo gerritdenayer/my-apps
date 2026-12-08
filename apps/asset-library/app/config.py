@@ -34,6 +34,12 @@ def _path(value):
 # Folder(s) to index. Several folders can be separated with a semicolon.
 LIBRARY_PATHS = [_path(p) for p in os.environ.get("LIBRARY_PATHS", "~/Documents/AssetLibraryTest").split(";") if p.strip()]
 
+# Folders to leave out (with everything inside them). Separate with a semicolon.
+EXCLUDE_PATHS = [_path(p) for p in os.environ.get("EXCLUDE_PATHS", "").split(";") if p.strip()]
+
+# Folder names that are always skipped, wherever they are (program and tool folders).
+SKIP_DIR_NAMES = {"node_modules", "__pycache__", "venv", "site-packages", "$RECYCLE.BIN"}
+
 # Where the index database and thumbnails are kept. Never inside the git repo's tracked files.
 DATA_DIR = _path(os.environ.get("DATA_DIR", str(APP_DIR / "data")))
 
@@ -48,6 +54,13 @@ AI_EXCERPT_CHARS = int(os.environ.get("AI_EXCERPT_CHARS", "6000"))
 
 # Language for synopses and tags
 SUMMARY_LANGUAGE = os.environ.get("SUMMARY_LANGUAGE", "English")
+
+# Allow moving files to the Trash from the web page. On a team server, only turn this on with a login in front.
+ALLOW_DELETE = os.environ.get("ALLOW_DELETE", "true").lower() == "true"
+
+# Allow adding files through the web page (upload or drag and drop).
+ALLOW_UPLOAD = os.environ.get("ALLOW_UPLOAD", "true").lower() == "true"
+MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "500"))
 
 # Web server. 127.0.0.1 = only this computer can open it. Use 0.0.0.0 later on a team server.
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -66,9 +79,61 @@ SUPPORTED = {
     ".xlsx": "excel", ".xls": "excel", ".csv": "excel",
     ".pdf": "pdf",
     ".txt": "text", ".md": "text",
+    ".html": "web", ".htm": "web",
     ".jpg": "image", ".jpeg": "image", ".png": "image", ".gif": "image",
     ".webp": "image", ".bmp": "image", ".tif": "image", ".tiff": "image",
 }
 
 DB_PATH = DATA_DIR / "library.db"
 THUMB_DIR = DATA_DIR / "thumbs"
+SETTINGS_FILE = DATA_DIR / "settings.json"
+
+# Folder where uploaded files are saved. Must sit inside one of the library folders.
+UPLOAD_PATH = _path(os.environ["UPLOAD_PATH"]) if os.environ.get("UPLOAD_PATH") else None
+
+
+# ---------- Library folders chosen in the web page ----------
+# Once you change folders in the page, they are saved in data/settings.json
+# and take priority over LIBRARY_PATHS / EXCLUDE_PATHS / UPLOAD_PATH in .env.
+
+def load_settings():
+    """Read settings.json (if there is one) into LIBRARY_PATHS, EXCLUDE_PATHS and UPLOAD_PATH."""
+    global LIBRARY_PATHS, EXCLUDE_PATHS, UPLOAD_PATH
+    import json
+
+    if not SETTINGS_FILE.exists():
+        return
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(data.get("library_paths"), list):
+        LIBRARY_PATHS = [_path(p) for p in data["library_paths"] if str(p).strip()]
+    if isinstance(data.get("exclude_paths"), list):
+        EXCLUDE_PATHS = [_path(p) for p in data["exclude_paths"] if str(p).strip()]
+    if data.get("upload_path"):
+        UPLOAD_PATH = _path(data["upload_path"])
+
+
+def save_settings():
+    import json
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    data = {
+        "library_paths": [str(p) for p in LIBRARY_PATHS],
+        "exclude_paths": [str(p) for p in EXCLUDE_PATHS],
+        "upload_path": str(UPLOAD_PATH) if UPLOAD_PATH else None,
+    }
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    tmp.replace(SETTINGS_FILE)
+
+
+def upload_folder():
+    """Where uploads go: the chosen folder, or 'Asset Library Uploads' in the first library folder."""
+    if UPLOAD_PATH:
+        return UPLOAD_PATH
+    return LIBRARY_PATHS[0] / "Asset Library Uploads" if LIBRARY_PATHS else None
+
+
+load_settings()

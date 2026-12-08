@@ -6,6 +6,7 @@ Meaning search finds files about a topic even when the words differ
 """
 import json
 import re
+import time
 
 import numpy as np
 
@@ -72,7 +73,16 @@ def _meaning_ids(conn, q, limit=200, min_score=0.35):
     return [ids[i] for i in order if scores[i] >= min_score]
 
 
-def search(q="", kind=None, tag=None, limit=60):
+DATE_FIELDS = {"modified": "mtime", "created": "created_at", "added": "added_at"}
+PERIODS = {"7d": 7, "30d": 30, "12m": 365}
+
+
+def is_untagged(d):
+    return d["status"] != "done" or (not d["tags"] and not d["manual_tags"])
+
+
+def search(q="", kind=None, tag=None, limit=60, sort="", date_field="modified", period="", untagged=False):
+    field = DATE_FIELDS.get(date_field, "mtime")
     with db.session() as conn:
         q = (q or "").strip()
         if q:
@@ -89,7 +99,18 @@ def search(q="", kind=None, tag=None, limit=60):
             rows = {r["id"]: r for r in conn.execute(f"SELECT * FROM files WHERE id IN ({placeholders})", ranked)}
             results = [rows[i] for i in ranked if i in rows]
         else:
-            results = conn.execute("SELECT * FROM files ORDER BY mtime DESC LIMIT 2000").fetchall()
+            order = DATE_FIELDS.get(sort, "mtime")
+            results = conn.execute(f"SELECT * FROM files ORDER BY {order} DESC LIMIT 5000").fetchall()
+
+        if sort in DATE_FIELDS and q:
+            col = DATE_FIELDS[sort]
+            results = sorted(results, key=lambda r: r[col] or 0, reverse=True)
+
+        cutoff_after = cutoff_before = None
+        if period in PERIODS:
+            cutoff_after = time.time() - PERIODS[period] * 86400
+        elif period == "older":
+            cutoff_before = time.time() - 365 * 86400
 
         out = []
         for r in results:
@@ -97,6 +118,13 @@ def search(q="", kind=None, tag=None, limit=60):
             if kind and d["kind"] != kind:
                 continue
             if tag and tag not in d["tags"] and tag not in d["manual_tags"]:
+                continue
+            if untagged and not is_untagged(d):
+                continue
+            when = d.get(field) or 0
+            if cutoff_after and when < cutoff_after:
+                continue
+            if cutoff_before and (not when or when >= cutoff_before):
                 continue
             out.append(d)
             if len(out) >= limit:
@@ -111,3 +139,10 @@ def tag_counts(top=60):
             for t in json.loads(r["tags"] or "[]") + json.loads(r["manual_tags"] or "[]"):
                 counts[t] = counts.get(t, 0) + 1
     return sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:top]
+
+
+def untagged_count():
+    with db.session() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM files WHERE status <> 'done' OR (tags = '[]' AND manual_tags = '[]')"
+        ).fetchone()[0]
