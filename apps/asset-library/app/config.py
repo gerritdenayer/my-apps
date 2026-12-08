@@ -8,6 +8,11 @@ from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent.parent
 
+try:
+    VERSION = (APP_DIR / "VERSION").read_text(encoding="utf-8").strip()
+except OSError:
+    VERSION = "unknown"
+
 
 def _load_env_file():
     env_file = APP_DIR / ".env"

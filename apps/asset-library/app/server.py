@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from . import ai, config, db, indexer, search
 
-app = FastAPI(title="Asset Library")
+app = FastAPI(title="Asset Library", version=config.VERSION)
 STATIC = config.APP_DIR / "static"
 
 
@@ -117,6 +117,7 @@ def api_stats():
         by_kind = {r[0]: r[1] for r in conn.execute("SELECT kind, COUNT(*) FROM files GROUP BY kind")}
         by_status = {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM files GROUP BY status")}
     return {
+        "version": config.VERSION,
         "total": total, "by_kind": by_kind, "by_status": by_status,
         "libraries": [str(p) for p in config.LIBRARY_PATHS],
         "ai": ai.check() if config.AI_ENABLED else "disabled",
@@ -172,6 +173,19 @@ def _check_folder(raw: str) -> Path:
 
 class FolderChange(BaseModel):
     path: str
+
+
+@app.get("/api/version")
+def api_version():
+    return {"version": config.VERSION}
+
+
+@app.get("/api/changelog")
+def api_changelog():
+    from fastapi.responses import PlainTextResponse
+
+    path = config.APP_DIR / "CHANGELOG.md"
+    return PlainTextResponse(path.read_text(encoding="utf-8") if path.exists() else "No changelog.")
 
 
 @app.get("/api/settings")
@@ -322,8 +336,11 @@ def main():
     import uvicorn
 
     db.init()
+    from . import extract
+    if extract.allow_cloud_downloads():
+        print("  Online-only OneDrive files can be downloaded when needed.")
     threading.Thread(target=_background_indexer, daemon=True).start()
-    print(f"\n  Asset Library is running: http://localhost:{config.PORT}\n  Press Ctrl+C to stop.\n")
+    print(f"\n  Asset Library v{config.VERSION} is running: http://localhost:{config.PORT}\n  Press Ctrl+C to stop.\n")
     uvicorn.run(app, host=config.HOST, port=config.PORT, log_level="warning")
 
 

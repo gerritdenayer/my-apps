@@ -14,9 +14,12 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; gap: 18px; align-items: center; }
   header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
   header h1 span { color: var(--accent); }
+  #version { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 6px; cursor: pointer; text-decoration: underline dotted; }
+  #changelog h3 { font-size: 15px; margin: 18px 0 4px; } #changelog li { font-size: 14px; margin: 3px 0 3px 18px; }
   #q { flex: 1; max-width: 720px; font-size: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); outline: none; }
   #q:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  #statusText { cursor: pointer; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #bbb; display: inline-block; }
   .dot.ok { background: #2e9e5b; } .dot.bad { background: #d6453d; }
   button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
@@ -87,7 +90,7 @@
 </head>
 <body>
 <header>
-  <h1>Asset <span>Library</span></h1>
+  <h1>Asset <span>Library</span><small id="version" title="What changed in each version"></small></h1>
   <input id="q" type="search" placeholder="Search by topic, customer, file name..." autofocus>
   <div class="status">
     <span class="dot" id="aiDot"></span><span class="lbl" id="statusText">Loading...</span>
@@ -158,14 +161,16 @@ async function loadTags() {
 async function loadStats() {
   const s = await api("/api/stats");
   state.allowDelete = !!s.allow_delete;
+  $("#version").textContent = "v" + s.version;
+  document.title = `Asset Library v${s.version}`;
   renderKinds(s);
   $("#status").innerHTML = `<span class="chip ${state.untagged ? "on" : ""}" id="untaggedChip">Untagged files <small>${s.untagged}</small></span>`;
   const ai = s.ai;
   const ready = ai === "disabled" || (ai.ollama && ai.llm && ai.embed);
   $("#aiDot").className = "dot " + (ready ? "ok" : "bad");
-  const pending = (s.by_status.no_ai || 0) + (s.by_status.pending || 0);
+  const pending = (s.by_status.no_ai || 0) + (s.by_status.pending || 0) + (s.by_status.error || 0);
   $("#statusText").textContent = `${s.total} files` + (s.indexing ? " · indexing..." : "") +
-    (!ready ? " · AI not ready" : "") + (pending ? ` · ${pending} waiting for AI` : "");
+    (!ready ? " · AI not ready" : "") + (pending ? ` · ${pending} need attention` : "");
   return s;
 }
 
@@ -179,7 +184,8 @@ function card(f) {
     ? `<img loading="lazy" src="/api/files/${f.id}/thumb?v=${encodeURIComponent(f.indexed_at || "")}" alt="">`
     : `<span class="badge k-${f.kind}">${BADGE[f.kind] || "FILE"}</span>`;
   const tags = [...f.manual_tags, ...f.tags].slice(0, 6).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
-  const warn = f.status !== "done" ? `<div class="warn">${f.status === "no_ai" ? "No summary yet" : esc(f.status)}</div>` : "";
+  const problem = f.status === "no_ai" ? "No summary yet" : (f.error || "").startsWith("Stored online only") ? "Online only, not downloaded" : "Could not read this file";
+  const warn = f.status !== "done" ? `<div class="warn">${problem}</div>` : "";
   return `<div class="card" data-id="${f.id}">
     <div class="thumb ${f.kind !== "image" && f.has_thumb > 0 ? "doc" : ""}">${thumb}</div>
     <div class="body">
@@ -267,6 +273,7 @@ $("#status").addEventListener("click", (e) => { if (!e.target.closest(".chip")) 
 pick("#sort", "sort", "sort");
 pick("#period", "period", "period");
 $("#dateField").addEventListener("change", (e) => { state.dateField = e.target.value; runSearch(); });
+$("#statusText").addEventListener("click", () => { if (!/need attention/.test($("#statusText").textContent)) return; state.untagged = true; loadStats(); runSearch(); });
 $("#reindex").addEventListener("click", async () => { await api("/api/reindex", { method: "POST" }); setTimeout(loadStats, 500); });
 
 // ---------- Toast ----------
@@ -365,6 +372,17 @@ async function uploadFiles(fileList) {
 $("#uploadBtn").addEventListener("click", () => $("#fileInput").click());
 $("#fileInput").addEventListener("change", (e) => { uploadFiles(e.target.files); e.target.value = ""; });
 $("#settingsBtn").addEventListener("click", openSettings);
+$("#version").addEventListener("click", async () => {
+  const text = await (await fetch("/api/changelog")).text();
+  closeSettings();
+  const html = text.split("\n").map((l) =>
+    l.startsWith("## ") ? `<h3>${esc(l.slice(3))}</h3>` :
+    l.startsWith("# ") ? `<h2>${esc(l.slice(2))}</h2>` :
+    l.startsWith("- ") ? `<li>${esc(l.slice(2))}</li>` :
+    l.trim() ? `<p class="date">${esc(l)}</p>` : "").join("");
+  $("#drawer").innerHTML = `<button class="close" onclick="closeDrawer()">Close</button><div id="changelog">${html}</div>`;
+  $("#drawer").classList.add("open");
+});
 let dragDepth = 0;
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("#dropzone").classList.add("show"); });

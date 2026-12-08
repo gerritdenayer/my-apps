@@ -32,29 +32,56 @@ class AIError(Exception):
     pass
 
 
+def _chat_once(messages, temperature):
+    r = requests.post(
+        f"{config.OLLAMA_URL}/api/chat",
+        json={
+            "model": config.LLM_MODEL,
+            "messages": messages,
+            "format": RESULT_SCHEMA,
+            "stream": False,
+            "options": {"temperature": temperature, "num_predict": 800},
+        },
+        timeout=600,
+    )
+    if r.status_code == 400:
+        raise ValueError(f"Ollama refused the request: {r.text[:200]}")
+    r.raise_for_status()
+    return json.loads(r.json()["message"]["content"])
+
+
 def _chat(messages):
-    try:
-        r = requests.post(
-            f"{config.OLLAMA_URL}/api/chat",
-            json={
-                "model": config.LLM_MODEL,
-                "messages": messages,
-                "format": RESULT_SCHEMA,
-                "stream": False,
-                "options": {"temperature": 0.2},
-            },
-            timeout=600,
-        )
-        r.raise_for_status()
-        content = r.json()["message"]["content"]
-        data = json.loads(content)
-    except requests.RequestException as e:
-        raise AIError(f"Could not reach Ollama at {config.OLLAMA_URL}: {e}") from e
-    except (KeyError, ValueError) as e:
-        raise AIError(f"Unexpected answer from the AI: {e}") from e
+    """Ask the AI, and try again with a shorter, plainer text if the first answer fails."""
+    attempts = [(messages, 0.2), (_simplify(messages, 2500), 0.0), (_simplify(messages, 1000, ascii_only=True), 0.0)]
+    last = None
+    for msgs, temp in attempts:
+        try:
+            data = _chat_once(msgs, temp)
+            break
+        except requests.ConnectionError as e:
+            raise AIError(f"Could not reach Ollama at {config.OLLAMA_URL}. Is it running?") from e
+        except (requests.RequestException, KeyError, ValueError) as e:
+            last = e
+    else:
+        raise AIError(f"The AI could not describe this file after 3 tries: {last}")
+    if not isinstance(data, dict):
+        raise AIError("Unexpected answer from the AI")
     tags = [str(t).strip().lower() for t in data.get("tags", []) if str(t).strip()]
     data["tags"] = list(dict.fromkeys(tags))[:10]
     return data
+
+
+def _simplify(messages, max_chars, ascii_only=False):
+    out = []
+    for m in messages:
+        m = dict(m)
+        if m["role"] == "user" and "images" not in m:
+            text = m["content"][:max_chars]
+            if ascii_only:
+                text = text.encode("ascii", "ignore").decode()
+            m["content"] = text
+        out.append(m)
+    return out
 
 
 def describe_document(file_name: str, folder: str, text: str) -> dict:

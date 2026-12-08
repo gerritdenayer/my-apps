@@ -193,6 +193,39 @@ def backfill_previews(conn):
             _log(f"  previews: {i}/{len(rows)}")
 
 
+def _explain(e: Exception, path: Path) -> str:
+    """A plain explanation of why a file could not be read."""
+    try:
+        st = path.stat()
+        if extract.is_online_only(st):
+            return ("Stored online only in OneDrive and could not be downloaded. "
+                    "Right-click the folder in Finder and choose 'Always Keep on This Device', then click Index now.")
+    except OSError:
+        pass
+    msg = str(e) or e.__class__.__name__
+    if isinstance(e, PermissionError) or "not permitted" in msg.lower():
+        return f"No permission to read this file: {msg}"
+    return f"Could not read file: {msg}"
+
+
+def _record_problem(conn, root, path, kind, st, message):
+    """Keep files that could not be read visible in the page (Untagged files), with the reason."""
+    folder = str(path.parent.relative_to(root)) if path.parent != root else ""
+    folder_label = f"{root.name}/{folder}".rstrip("/")
+    try:
+        conn.execute(
+            """INSERT INTO files (path, name, folder, kind, size, mtime, status, error, title, created_at, added_at)
+               VALUES (?, ?, ?, ?, ?, ?, 'error', ?, ?, ?, ?)
+               ON CONFLICT(path) DO UPDATE SET status=CASE WHEN files.status='done' THEN files.status ELSE 'error' END,
+                 error=CASE WHEN files.status='done' THEN files.error ELSE excluded.error END""",
+            (str(path), path.name, folder_label, kind, st.st_size, st.st_mtime, message, path.stem,
+             getattr(st, "st_birthtime", None) or st.st_mtime, time.time()),
+        )
+        conn.commit()
+    except Exception:
+        pass
+
+
 def _lock_is_active(lock: Path) -> bool:
     """True only when the lock belongs to an indexing run that is still alive.
     A lock left behind by a stopped or restarted app is ignored."""
@@ -214,6 +247,7 @@ def _lock_is_active(lock: Path) -> bool:
 
 
 def run_once(limit=None):
+    extract.allow_cloud_downloads()
     config.load_settings()  # pick up folders changed in the web page
     db.init()
     lock = config.DATA_DIR / "indexer.lock"
@@ -249,14 +283,14 @@ def run_once(limit=None):
                     sha = _sha256(path)
                     old = known.get(str(path))
                     if old and old["status"] == "done" and old["sha256"] == sha:
-                        conn.execute("UPDATE files SET size=?, mtime=? WHERE path=?", (st.st_size, st.st_mtime, str(path)))
+                        conn.execute("UPDATE files SET size=?, mtime=?, error=NULL WHERE path=?", (st.st_size, st.st_mtime, str(path)))
                         status = "unchanged"
                     else:
                         status = process_file(conn, root, path, kind, st, sha)
                     conn.commit()
                 except Exception as e:
-                    status = f"error: {e}"
-                    counts["errors"] += 1
+                    status = "error"
+                    _record_problem(conn, root, path, kind, st, _explain(e, path))
                 if status == "unchanged":
                     counts["unchanged"] += 1
                 elif status in ("done", "copied"):
@@ -272,9 +306,12 @@ def run_once(limit=None):
             # (only the index entry, never the file itself).
             if not limit:
                 # Only for folders that were readable this run; an offline folder keeps its entries.
+                # Double check on disk: cloud folders sometimes list fewer files for a moment.
                 gone = [p for p in known if p not in seen and
                         (any(Path(p).is_relative_to(r) for r in roots) or
-                         not any(Path(p).is_relative_to(r) for r in config.LIBRARY_PATHS))]
+                         not any(Path(p).is_relative_to(r) for r in config.LIBRARY_PATHS))
+                        and not (Path(p).exists() and any(Path(p).is_relative_to(r) for r in config.LIBRARY_PATHS)
+                                 and not _excluded(Path(p)))]
                 for p in gone:
                     row = conn.execute("SELECT id FROM files WHERE path=?", (p,)).fetchone()
                     conn.execute("DELETE FROM files WHERE path=?", (p,))

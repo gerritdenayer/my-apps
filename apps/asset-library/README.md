@@ -2,6 +2,8 @@
 
 Indexes a folder of files (Word, PowerPoint, Excel, PDF, web pages, images), writes a short synopsis and tags for each one with a local AI model, and gives you a search page to find them back. New and changed files are picked up automatically.
 
+The current version is in the `VERSION` file and shown next to the title in the page. Click it to see what changed in each version (`CHANGELOG.md`).
+
 Everything runs on your own computer. No file content goes to an outside AI service.
 
 ## How it works
@@ -109,6 +111,8 @@ The code is set up so this needs settings changes, not a rewrite:
 ## Files
 
 ```
+VERSION          current version number
+CHANGELOG.md     what changed in each version
 app/config.py    settings
 app/extract.py   reads text and makes thumbnails and slide previews (no AI)
 app/ai.py        talks to the local AI (Ollama)

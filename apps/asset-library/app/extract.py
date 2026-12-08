@@ -27,11 +27,58 @@ def extract_text(path: Path, kind: str) -> str:
         return path.read_text(encoding="utf-8", errors="ignore")
     try:
         result = _markitdown().convert(str(path))
-        return (result.text_content or "").strip()
+        return clean_text(result.text_content or "")
     except Exception:
         if suffix == ".pptx":
-            return _pptx_fallback(path)
+            return clean_text(_pptx_fallback(path))
+        if suffix == ".pdf":
+            return clean_text(_pdf_fallback(path))
         raise
+
+
+def clean_text(text: str) -> str:
+    """Remove invisible control characters that can make the AI refuse a request."""
+    import re
+    text = text.encode("utf-8", "ignore").decode("utf-8", "ignore")
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffe\uffff]", " ", text).strip()
+
+
+def _pdf_fallback(path: Path, max_pages: int = 40) -> str:
+    """Backup PDF reader for files the normal reader refuses (for example very large PDFs)."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        parts = []
+        for i in range(min(len(pdf), max_pages)):
+            page = pdf[i]
+            parts.append(page.get_textpage().get_text_range())
+        return "\n\n".join(parts)
+    finally:
+        pdf.close()
+
+
+SF_DATALESS = 0x40000000  # macOS flag for files stored online only (OneDrive, iCloud)
+
+
+def is_online_only(st) -> bool:
+    return bool(getattr(st, "st_flags", 0) & SF_DATALESS)
+
+
+def allow_cloud_downloads():
+    """Let this program download 'online only' OneDrive/iCloud files when it reads them.
+    macOS blocks that for background programs unless they ask for it."""
+    import ctypes
+    import platform
+
+    if platform.system() != "Darwin":
+        return False
+    try:
+        libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+        # IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES=3, IOPOL_SCOPE_PROCESS=0, IOPOL_MATERIALIZE_DATALESS_FILES_ON=2
+        return libc.setiopolicy_np(3, 0, 2) == 0
+    except Exception:
+        return False
 
 
 def _pptx_fallback(path: Path) -> str:
