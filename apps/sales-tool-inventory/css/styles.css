@@ -89,8 +89,8 @@ td.long { max-width: 420px; }
 
 .modal-card { background: #fff; border-radius: 10px; padding: 22px; width: 760px; max-width: 100%; max-height: 92vh; overflow: auto; }
 #frm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 14px; }
-#frm label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-#frm label.full { grid-column: 1 / -1; }
+#frm .fld { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+#frm .fld.full { grid-column: 1 / -1; }
 #frm input[type=checkbox] { width: auto; }
 .form-actions { display: flex; gap: 8px; margin-top: 18px; }
 
@@ -101,3 +101,7 @@ td.long { max-width: 420px; }
   header { flex-wrap: wrap; height: auto; padding: 8px 12px; }
   #frm { grid-template-columns: 1fr; }
 }
+
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+.chk { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; font-size: 13px !important; color: var(--ink) !important; cursor: pointer; }
+.chk input { width: auto; }

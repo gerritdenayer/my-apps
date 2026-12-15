@@ -20,7 +20,7 @@
         { k: "priority", l: "Priority", t: "list:priority", table: true },
         { k: "stage", l: "Sales stage", t: "list:stage", table: true },
         { k: "what", l: "What it does", t: "long", table: true, w: 280 },
-        { k: "entity", l: "Entity / country", table: true },
+        { k: "entity", l: "Entity / country", t: "multi:entity", table: true },
         { k: "businessOwner", l: "Business owner", table: true },
         { k: "itOwner", l: "IT owner" },
         { k: "vendor", l: "Vendor", table: true },
@@ -72,7 +72,12 @@
       filters: [],
     },
   };
-  const LIST_LABELS = { status: "Tool status", priority: "Priority", stage: "Sales stage", integration: "Integration", contactStatus: "Contact status", questionStatus: "Question status" };
+  const LIST_LABELS = { entity: "Entity / country", status: "Tool status", priority: "Priority", stage: "Sales stage", integration: "Integration", contactStatus: "Contact status", questionStatus: "Question status" };
+  // Used when the data file has no list yet for a dropdown.
+  const DEFAULT_LISTS = { entity: ["All D&D countries", "All DSE", "Belgium", "Netherlands", "Luxembourg", "Switzerland", "Spain", "Benelux", "Orange Business (group)"] };
+  const listOf = (name) => (data.lists && data.lists[name]) || DEFAULT_LISTS[name] || [];
+  // A multi-value field is stored as text, values separated by ", ".
+  const splitMulti = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
   const PILL = { // colors for list values, by meaning
     Active: "green", "New initiative": "blue", "Under construction": "yellow", "Being replaced": "orange", "End of life": "red",
     High: "red", Medium: "orange", Low: "gray", Open: "red", Asked: "yellow", Answered: "green",
@@ -263,7 +268,7 @@
 
   function overview() {
     const t = live("tools");
-    const groupCount = (k) => { const m = {}; t.forEach((r) => { const v = r[k] || "(not set)"; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const groupCount = (k) => { const m = {}; t.forEach((r) => { const vals = k === "entity" ? splitMulti(r[k]) : [r[k]].filter(Boolean); (vals.length ? vals : ["(not set)"]).forEach((v) => (m[v] = (m[v] || 0) + 1)); }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
     const card = (title, k) => `<div class="card"><h3>${title}</h3>${groupCount(k).map(([v, n]) => `<div class="bar-row"><button class="link go" data-go="tools" data-f="${k}" data-v="${esc(v)}">${v === "(not set)" ? '<span class="muted">(not set)</span>' : esc(v)}</button><span class="bar"><span style="width:${(n / Math.max(1, t.length)) * 100}%"></span></span><b>${n}</b></div>`).join("")}</div>`;
     const openQ = live("questions").filter((q) => q.status !== "Answered");
     const high = t.filter((r) => r.priority === "High");
@@ -291,6 +296,7 @@
   function cellHtml(f, v) {
     if (f.t === "bool") return v ? "&#10003;" : "";
     if (f.t && f.t.startsWith("list:")) return pill(v);
+    if (f.t && f.t.startsWith("multi:")) return splitMulti(v).map((x) => `<span class="pill pill-gray">${esc(x)}</span>`).join(" ");
     return esc(v);
   }
 
@@ -300,7 +306,7 @@
     const q = (F.q || "").toLowerCase().trim();
     if (q) rows = rows.filter((r) => S.fields.some((f) => String(r[f.k] == null ? "" : r[f.k]).toLowerCase().includes(q)));
     for (const k of S.filters) if (F[k]) rows = rows.filter((r) => (F[k] === "(not set)" ? !r[k] : r[k] === F[k]));
-    if (F.entity) rows = rows.filter((r) => (F.entity === "(not set)" ? !r.entity : r.entity === F.entity));
+    if (F.entity) rows = rows.filter((r) => (F.entity === "(not set)" ? !splitMulti(r.entity).length : splitMulti(r.entity).includes(F.entity)));
     const so = sortBy[coll];
     if (so) rows = rows.slice().sort((a, b) => String(a[so.k] == null ? "" : a[so.k]).localeCompare(String(b[so.k] == null ? "" : b[so.k]), "en", { numeric: true }) * so.dir);
     return rows;
@@ -311,8 +317,8 @@
     const cols = S.fields.filter((f) => f.table);
     const rows = rowsFor(coll);
     const sel = (k, label, opts) => `<label class="flt">${label}<select data-filter="${k}"><option value="">All</option>${opts.map((o) => `<option ${F[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}<option ${F[k] === "(not set)" ? "selected" : ""}>(not set)</option></select></label>`;
-    const filters = S.filters.map((k) => { const f = S.fields.find((x) => x.k === k); return sel(k, f.l, data.lists[f.t.slice(5)] || []); }).join("")
-      + (coll === "tools" ? sel("entity", "Entity", [...new Set(live("tools").map((r) => r.entity).filter(Boolean))].sort()) : "");
+    const filters = S.filters.map((k) => { const f = S.fields.find((x) => x.k === k); return sel(k, f.l, listOf(f.t.slice(5))); }).join("")
+      + (coll === "tools" ? sel("entity", "Entity", [...new Set([...listOf("entity"), ...live("tools").flatMap((r) => splitMulti(r.entity))])]) : "");
     const so = sortBy[coll] || {};
     return `
       <div class="toolbar">
@@ -335,7 +341,7 @@
         <div class="row"><input id="set-name" value="${esc(user())}" /><button class="secondary" id="save-name">Save name</button></div></div>
       <div class="card narrow"><h3>Dropdown lists</h3>
         <p class="muted small">One value per line. Renaming a value here does not change records that already use the old value.</p>
-        ${Object.entries(LIST_LABELS).map(([k, l]) => `<label class="lbl">${l}</label><textarea data-list="${k}" rows="${(data.lists[k] || []).length + 1}" ${readOnly ? "disabled" : ""}>${esc((data.lists[k] || []).join("\n"))}</textarea>`).join("")}
+        ${Object.entries(LIST_LABELS).map(([k, l]) => `<label class="lbl">${l}</label><textarea data-list="${k}" rows="${listOf(k).length + 1}" ${readOnly ? "disabled" : ""}>${esc(listOf(k).join("\n"))}</textarea>`).join("")}
         <button class="primary" id="save-lists" ${readOnly ? "disabled" : ""}>Save lists</button></div>
       <div class="card narrow"><h3>Shared folder</h3>
         <p class="small">${dir ? `Connected to <b>${esc(dir.name)}</b>, file <code>${esc(CFG.dataFile)}</code>.` : "Not connected."}</p>
@@ -384,16 +390,21 @@
       if (f.t === "date") return `<input type="date" name="${f.k}" value="${esc(val)}" ${dis} />`;
       if (f.t === "bool") return `<input type="checkbox" name="${f.k}" ${val ? "checked" : ""} ${dis} />`;
       if (f.t && f.t.startsWith("list:")) {
-        const opts = (data.lists[f.t.slice(5)] || []).slice();
+        const opts = listOf(f.t.slice(5)).slice();
         if (val && !opts.includes(val)) opts.push(val);
         return `<select name="${f.k}" ${dis}><option value=""></option>${opts.map((o) => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      }
+      if (f.t && f.t.startsWith("multi:")) {
+        const cur = splitMulti(val), opts = listOf(f.t.slice(6)).slice();
+        cur.forEach((x) => { if (!opts.includes(x)) opts.push(x); });
+        return `<div class="checks" data-multi="${f.k}">${opts.map((o) => `<label class="chk"><input type="checkbox" value="${esc(o)}" ${cur.includes(o) ? "checked" : ""} ${dis} />${esc(o)}</label>`).join("")}</div>`;
       }
       return `<input name="${f.k}" value="${esc(val)}" ${dis} />`;
     };
     $("#modal-body").innerHTML = `
       <h2>${rec ? esc(rec.tool || rec.name || S.single) : "New " + S.single}</h2>
       ${rec && rec.updatedAt ? `<p class="muted small">Last changed ${fmtStamp(rec.updatedAt)} by ${esc(rec.updatedBy || "?")}</p>` : ""}
-      <form id="frm">${S.fields.map((f) => `<label class="${f.t === "long" ? "full" : ""}"><span>${esc(f.l)}${f.req ? " *" : ""}</span>${input(f)}</label>`).join("")}</form>
+      <form id="frm">${S.fields.map((f) => { const tag = f.t && f.t.startsWith("multi:") ? "div" : "label"; return `<${tag} class="fld ${f.t === "long" || tag === "div" ? "full" : ""}"><span>${esc(f.l)}${f.req ? " *" : ""}</span>${input(f)}</${tag}>`; }).join("")}</form>
       <div class="form-actions">
         ${rec && !readOnly ? '<button class="danger" id="del">Delete</button>' : ""}
         <span class="spacer"></span>
@@ -412,6 +423,7 @@
     if (okb) okb.onclick = async () => {
       const fd = {}; const frm = $("#frm");
       for (const f of S.fields) {
+        if (f.t && f.t.startsWith("multi:")) { fd[f.k] = [...frm.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map((c) => c.value).join(", ") || null; continue; }
         const el = frm.elements[f.k];
         fd[f.k] = f.t === "bool" ? el.checked : (el.value.trim() || null);
       }
