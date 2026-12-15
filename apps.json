@@ -1,0 +1,125 @@
+{
+  "categories": [
+    "Work",
+    "Golf",
+    "Music",
+    "Other"
+  ],
+  "apps": [
+    {
+      "folder": "marketing-hub",
+      "name": "Marketing Hub",
+      "category": "Work",
+      "description": "Plan campaigns and events, track the marketing budget and report on results."
+    },
+    {
+      "folder": "marketing-hub-dev",
+      "name": "Marketing Hub (dev)",
+      "category": "Work",
+      "status": "dev",
+      "description": "Test copy of Marketing Hub. Only writes to a TEST folder."
+    },
+    {
+      "folder": "sales-tool-inventory",
+      "name": "Sales Tool Inventory",
+      "category": "Work",
+      "description": "Lead-to-order sales tools across Digital & Data. Data in FutureFit, Track 5."
+    },
+    {
+      "folder": "org-chart",
+      "name": "Org Chart | Digital & Data",
+      "category": "Work",
+      "description": "Interactive, editable org chart."
+    },
+    {
+      "folder": "dd-quiz",
+      "name": "Who We Are Quiz | Digital & Data",
+      "category": "Work",
+      "description": "Quiz about the Digital & Data team."
+    },
+    {
+      "folder": "1on1Manager",
+      "name": "1:1 Manager",
+      "category": "Work",
+      "description": "Prepare and track one-on-one meetings."
+    },
+    {
+      "folder": "asset-library",
+      "name": "Asset Library",
+      "category": "Work",
+      "status": "local",
+      "description": "Indexes and tags a file library with a local AI model. Runs on your own computer (start.sh), so the link opens its README."
+    },
+    {
+      "folder": "golf-scoring-v2",
+      "name": "Matchplay Live",
+      "category": "Golf",
+      "description": "Live matchplay scoring, version 2.",
+      "versionFile": "admin.html"
+    },
+    {
+      "folder": "golf-scoring",
+      "name": "Matchplay Live Scoring",
+      "category": "Golf",
+      "status": "old",
+      "description": "First version of live matchplay scoring."
+    },
+    {
+      "folder": "golf-knockout",
+      "name": "Golf Knockout",
+      "category": "Golf",
+      "description": "Matchplay knockout bracket with live viewer and clubhouse kiosk pages.",
+      "versionFile": "admin.html"
+    },
+    {
+      "folder": "golf-trip-points",
+      "name": "Golf Trip Points",
+      "category": "Golf",
+      "description": "Points table for a golf trip."
+    },
+    {
+      "folder": "Marokko",
+      "name": "Golf Trip Points | Marokko",
+      "category": "Golf",
+      "description": "Golf Trip Points for the Morocco trip."
+    },
+    {
+      "folder": "Golf Trip Points.html",
+      "name": "Golf Trip Points (single file)",
+      "category": "Golf",
+      "status": "old",
+      "description": "Older one-file version."
+    },
+    {
+      "folder": "golfwedstrijd",
+      "name": "Golfwedstrijd scoring",
+      "category": "Golf",
+      "description": "Scoring for a club competition."
+    },
+    {
+      "folder": "Band Setlist",
+      "name": "Band Setlist Manager",
+      "category": "Music",
+      "description": "Shared song library, setlists, ratings and stats for the band."
+    },
+    {
+      "folder": "chord-keys",
+      "name": "Chord Keys",
+      "category": "Music",
+      "description": "Chords on a keyboard."
+    },
+    {
+      "folder": "circle-of-fifths",
+      "name": "Circle of Fifths",
+      "category": "Music",
+      "description": "Interactive circle of fifths."
+    },
+    {
+      "folder": "hello-world",
+      "name": "Hello World",
+      "category": "Other",
+      "status": "hidden",
+      "description": "First test page."
+    }
+  ]
+}

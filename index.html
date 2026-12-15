@@ -11,50 +11,149 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:40px}
-header{background:linear-gradient(160deg,var(--green),var(--green2));color:#fff;padding:22px 16px 30px;border-radius:0 0 24px 24px}
+header{background:linear-gradient(160deg,var(--green),var(--green2));color:#fff;padding:22px 16px 26px;border-radius:0 0 24px 24px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
 header h1{margin:0 0 4px;font-size:28px}
-header .sub{margin:0;opacity:.85;font-size:15px}
-main{max-width:640px;margin:0 auto;padding:16px}
-.grid{display:grid;gap:12px;grid-template-columns:1fr}
-@media(min-width:520px){.grid{grid-template-columns:1fr 1fr}}
-a.card{display:block;background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-decoration:none;color:var(--ink);border:1.5px solid var(--line)}
+header .sub{margin:0 0 14px;opacity:.85;font-size:15px}
+.ver{font-size:12px;font-weight:400;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:10px;vertical-align:middle}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#q{flex:1;min-width:200px;padding:10px 14px;border-radius:12px;border:none;font-size:15px}
+label.tgl{font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer}
+main{padding-top:6px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:22px 0 10px}
+h2 .n{font-weight:400}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+a.card{display:flex;flex-direction:column;gap:4px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-decoration:none;color:var(--ink);border:1.5px solid var(--line);transition:border-color .15s}
+a.card:hover{border-color:var(--green2)}
 a.card:active{background:var(--fair)}
-.card .name{font-weight:700;font-size:16px;margin-bottom:4px}
-.card .folder{color:var(--muted);font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.name{font-weight:700;font-size:16px}
+.desc{font-size:14px;color:#334139}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.folder{color:var(--muted);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:#eef2ee;color:var(--muted);white-space:nowrap}
+.tag.v{background:var(--fair);color:var(--green)}
+.tag.dev{background:#fff4d6;color:#8a5a00}
+.tag.old{background:#eee;color:#666}
+.tag.local{background:#e6eefc;color:#1d4ed8}
+.tag.new{background:#ffe4e4;color:#a11}
 .muted{color:var(--muted)}
-footer{max-width:640px;margin:20px auto 0;padding:0 16px;color:var(--muted);font-size:13px;text-align:center}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+footer{max-width:980px;margin:28px auto 0;padding:0 16px;color:var(--muted);font-size:13px;text-align:center}
 </style>
 </head>
 <body>
-<header><h1>📱 My Apps</h1><p class="sub">Overzicht van alle apps in deze repository</p></header>
-<main>
-<div class="grid" id="grid"></div>
-</main>
-<footer>Elke app leeft in zijn eigen map onder <code>apps/</code>. Zie README.md voor hoe je een nieuwe app toevoegt.</footer>
+<header><div class="wrap">
+  <h1>📱 My Apps <span class="ver" id="hubver"></span></h1>
+  <p class="sub">Every app in the my-apps repository, in one place.</p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search apps..." autocomplete="off">
+    <label class="tgl"><input type="checkbox" id="showall"> Show old, test and hidden apps</label>
+  </div>
+</div></header>
+<main class="wrap" id="main"><p class="muted">Loading...</p></main>
+<footer>Each app lives in its own folder under <code>apps/</code>. Names and descriptions come from <code>apps.json</code>; folders that are not in it yet show up under "New, not described yet".</footer>
 <script>
-const APPS = [
-  {folder:'1on1Manager', name:'1:1 Manager'},
-  {folder:'Band Setlist', name:'Band Setlist Manager'},
-  {folder:'chord-keys', name:'Chord Keys'},
-  {folder:'circle-of-fifths', name:'Circle of Fifths'},
-  {folder:'dd-quiz', name:'Who We Are Quiz | Digital & Data'},
-  {folder:'golf-knockout', name:'Golf Knockout'},
-  {folder:'golf-scoring', name:'Matchplay Live Scoring'},
-  {folder:'golf-scoring-v2', name:'Matchplay Live'},
-  {folder:'golf-trip-points', name:'Golf Trip Points'},
-  {folder:'golfwedstrijd', name:'Golfwedstrijd scoring'},
-  {folder:'hello-world', name:'Hello World'},
-  {folder:'marketing-hub', name:'Marketing Hub'},
-  {folder:'marketing-hub-dev', name:'Marketing Hub (dev)'},
-  {folder:'Marokko', name:'Golf Trip Points – Marokko'},
-  {folder:'sales-tool-inventory', name:'Sales Tool Inventory'},
-  {folder:'org-chart', name:'Org Chart | Digital & Data'}
-];
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('grid').innerHTML = APPS
-  .sort((a,b)=>a.name.localeCompare(b.name))
-  .map(a=>`<a class="card" href="apps/${encodeURIComponent(a.folder)}/"><div class="name">${esc(a.name)}</div><div class="folder">apps/${esc(a.folder)}/</div></a>`)
-  .join('');
+const HUB_VERSION = "2.0.0";
+const REPO = "gerritdenayer/my-apps";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+document.getElementById("hubver").textContent = "v" + HUB_VERSION;
+
+let catalog = { categories: [], apps: [] }, found = null, versions = {};
+
+// Folders that really exist, asked from GitHub (public repo, no login). Cached for 10 minutes.
+async function discover() {
+  const c = LS.get("hub:found", null);
+  if (c && Date.now() - c.at < 600000) return c.items;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/apps`, { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) return null;
+    const items = (await r.json()).filter(x => x.type === "dir" || /\.html?$/i.test(x.name)).map(x => ({ folder: x.name, type: x.type }));
+    LS.set("hub:found", { at: Date.now(), items });
+    return items;
+  } catch (e) { return null; }
+}
+
+// Version: looks in the files where my apps keep it (js/config.js, index.html, VERSION).
+const VRE = /(?:appVersion|APP_VERSION|VERSION)\s*[:=]\s*["'`]v?(\d+(?:\.\d+)+[^"'`]*)["'`]/;
+async function getVersion(a) {
+  const base = `apps/${encodeURIComponent(a.folder)}`;
+  const tries = a.versionFile ? [`${base}/${a.versionFile}`] : /\.html?$/i.test(a.folder) ? [base] : [`${base}/js/config.js`, `${base}/index.html`, `${base}/VERSION`, `${base}/js/app.js`, `${base}/app.js`];
+  for (const u of tries) {
+    try {
+      const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) continue;
+      const t = await r.text();
+      if (u.endsWith("/VERSION")) { const m = t.trim().match(/^v?(\d+(?:\.\d+)+)$/); if (m) return m[1]; continue; }
+      const m = t.match(VRE); if (m) return m[1];
+    } catch (e) {}
+  }
+  return null;
+}
+
+function linkFor(a) {
+  if (a.status === "local") return `https://github.com/${REPO}/tree/main/apps/${encodeURIComponent(a.folder)}#readme`;
+  return /\.html?$/i.test(a.folder) ? `apps/${encodeURIComponent(a.folder)}` : `apps/${encodeURIComponent(a.folder)}/`;
+}
+const TAGS = { dev: "Test copy", old: "Older version", local: "Runs locally", hidden: "Hidden", missing: "Folder not found", new: "Not described yet" };
+
+function card(a) {
+  const v = versions[a.folder];
+  const tag = a.status && TAGS[a.status] ? `<span class="tag ${a.status === "hidden" ? "old" : a.status === "missing" ? "new" : a.status}">${TAGS[a.status]}</span>` : "";
+  return `<a class="card" href="${linkFor(a)}" data-folder="${esc(a.folder)}" ${a.status === "local" ? 'target="_blank" rel="noopener"' : ""}>
+    <div class="top"><span class="name">${esc(a.name)}</span>${v ? `<span class="tag v">v${esc(v)}</span>` : ""}</div>
+    ${a.description ? `<div class="desc">${esc(a.description)}</div>` : ""}
+    <div class="meta"><span class="folder">apps/${esc(a.folder)}${/\.html?$/i.test(a.folder) ? "" : "/"}</span>${tag}</div></a>`;
+}
+
+function render() {
+  const q = document.getElementById("q").value.toLowerCase().trim();
+  const all = document.getElementById("showall").checked;
+  const known = new Set(catalog.apps.map(a => a.folder));
+  let apps = catalog.apps.map(a => ({ ...a }));
+  if (found) {
+    const exists = new Set(found.map(f => f.folder));
+    apps.forEach(a => { if (!exists.has(a.folder)) a.status = "missing"; });
+    found.filter(f => !known.has(f.folder)).forEach(f => apps.push({ folder: f.folder, name: f.folder.replace(/[-_]/g, " ").replace(/\.html?$/i, ""), category: "New, not described yet", status: "new" }));
+  }
+  const quiet = a => ["dev", "old", "hidden", "missing"].includes(a.status);
+  let list = apps.filter(a => all || !quiet(a));
+  if (q) list = list.filter(a => [a.name, a.description, a.folder, a.category].join(" ").toLowerCase().includes(q));
+
+  const recent = LS.get("hub:recent", []).map(f => list.find(a => a.folder === f)).filter(Boolean).slice(0, 4);
+  const cats = [...catalog.categories, ...new Set(list.map(a => a.category).filter(c => !catalog.categories.includes(c)))];
+  let html = "";
+  if (recent.length && !q) html += `<h2>Recently opened</h2><div class="grid">${recent.map(card).join("")}</div>`;
+  for (const c of cats) {
+    const items = list.filter(a => (a.category || "Other") === c).sort((x, y) => x.name.localeCompare(y.name));
+    if (items.length) html += `<h2>${esc(c)} <span class="n">(${items.length})</span></h2><div class="grid">${items.map(card).join("")}</div>`;
+  }
+  if (!list.length) html = `<p class="muted">No apps match "${esc(q)}".</p>`;
+  if (!found) html += `<p class="note">Could not ask GitHub which folders exist right now, so new apps may be missing from this list.</p>`;
+  const hiddenCount = apps.filter(quiet).length;
+  if (!all && hiddenCount) html += `<p class="note">${hiddenCount} old, test or hidden app${hiddenCount > 1 ? "s" : ""} not shown.</p>`;
+  document.getElementById("main").innerHTML = html;
+  document.querySelectorAll("a.card").forEach(el => el.addEventListener("click", () => {
+    const f = el.dataset.folder; LS.set("hub:recent", [f, ...LS.get("hub:recent", []).filter(x => x !== f)].slice(0, 8));
+  }));
+}
+
+(async function start() {
+  document.getElementById("showall").checked = LS.get("hub:showall", false);
+  try { catalog = await (await fetch("apps.json", { cache: "no-cache" })).json(); } catch (e) { catalog = { categories: [], apps: [] }; }
+  found = await discover();
+  render();
+  document.getElementById("q").addEventListener("input", render);
+  document.getElementById("showall").addEventListener("change", e => { LS.set("hub:showall", e.target.checked); render(); });
+  const all = [...catalog.apps, ...(found || []).filter(f => !catalog.apps.some(a => a.folder === f.folder))];
+  const vc = LS.get("hub:versions", null);
+  if (vc && Date.now() - vc.at < 600000) { versions = vc.v; render(); return; }
+  await Promise.all(all.filter(a => a.status !== "local").map(async a => { versions[a.folder] = await getVersion(a); }));
+  const lib = catalog.apps.find(a => a.status === "local");
+  if (lib) { try { const r = await fetch(`apps/${encodeURIComponent(lib.folder)}/VERSION`); if (r.ok) versions[lib.folder] = (await r.text()).trim().replace(/^v/, ""); } catch (e) {} }
+  LS.set("hub:versions", { at: Date.now(), v: versions });
+  render();
+})();
 </script>
 </body>
 </html>
