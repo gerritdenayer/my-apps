@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Golfwedstrijd scoring",
+  "short_name": "Golfwedstrijd",
+  "description": "Spelers, flights, scores en ranglijsten voor je golfwedstrijd.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eaf4fa",
+  "theme_color": "#045f7a",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

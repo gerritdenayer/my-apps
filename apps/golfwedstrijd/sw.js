@@ -3,7 +3,7 @@
    app (en die wordt meteen in de cache gezet), zonder netwerk opent de app uit de cache.
    Verzoeken naar andere sites (JSONBin) worden niet onderschept. Verhoog CACHE_NAAM als je
    bestanden toevoegt of hernoemt. */
-const CACHE_NAAM = "golfwedstrijd-v4.3";
+const CACHE_NAAM = "golfwedstrijd-v4.4";
 const BESTANDEN = [
   "./",
   "index.html",
@@ -13,7 +13,14 @@ const BESTANDEN = [
   "categorieen.json",
   "teeregels.json",
   "baantestregels.json",
-  "opmerkingen.json"
+  "opmerkingen.json",
+  "manifest.webmanifest",
+  "favicon.ico",
+  "icons/icon.svg",
+  "icons/icon-32.png",
+  "icons/icon-180.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
@@ -30,16 +37,25 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const req = event.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== "GET" || !req.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     fetch(req, { cache: "no-cache" })
       .then(resp => {
         if (resp && resp.ok) {
           const kopie = resp.clone();
-          caches.open(CACHE_NAAM).then(cache => cache.put(req, kopie));
+          event.waitUntil(caches.open(CACHE_NAAM).then(cache => cache.put(req, kopie)));
         }
         return resp;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("index.html")))
+      .catch(async () => {
+        const cache = await caches.open(CACHE_NAAM);
+        const cached = await cache.match(req, { ignoreSearch: true });
+        if (cached) return cached;
+        if (req.mode === "navigate") {
+          const shell = await cache.match("index.html");
+          if (shell) return shell;
+        }
+        return Response.error();
+      })
   );
 });
