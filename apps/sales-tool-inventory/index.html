@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Tool Inventory</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css?v=1.0.0" />
+</head>
+<body>
+  <!-- Start screen: connect to the shared Teams folder -->
+  <div id="gate" class="overlay hidden">
+    <div class="gate-card">
+      <h1>Sales Tool Inventory <span class="appver" id="gate-version"></span></h1>
+      <p class="muted">Lead-to-order tools used across Digital &amp; Data. The data lives in the FutureFit Team, Track 5 folder.</p>
+      <p id="gate-text"></p>
+      <button id="gate-connect" class="primary"></button>
+      <button id="gate-other" class="link hidden">Pick another folder</button>
+      <p class="muted small sep">No Teams folder on this computer? <button class="link" id="gate-file">Open a copy of the file (read only)</button></p>
+      <input type="file" id="file-input" accept=".json,application/json" hidden />
+    </div>
+  </div>
+
+  <!-- Ask for a name once, used for "saved by" -->
+  <div id="name-modal" class="overlay hidden">
+    <div class="gate-card">
+      <h2>Welcome</h2>
+      <p>What's your name? It shows next to the changes you make.</p>
+      <input id="name-input" placeholder="First and last name" />
+      <button id="name-ok" class="primary">Continue</button>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <header>
+      <div class="brand">Sales Tool Inventory <span class="appver" id="app-version"></span></div>
+      <nav class="tabs">
+        <button class="tab" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="tools">Tools <span class="count"></span></button>
+        <button class="tab" data-tab="questions">Open questions <span class="count"></span></button>
+        <button class="tab" data-tab="contacts">Contacts <span class="count"></span></button>
+        <button class="tab" data-tab="sources">Sources log <span class="count"></span></button>
+        <button class="tab" data-tab="settings">Settings</button>
+      </nav>
+      <div class="user-area">
+        <span id="sync" class="pill"></span>
+        <button id="refresh" class="secondary small-btn" title="Load the latest version from the shared folder">Refresh</button>
+        <span class="muted small" id="user-name"></span>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+
+  <div id="modal" class="overlay hidden"><div class="modal-card" id="modal-body"></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/config.js?v=1.0.0"></script>
+  <script src="js/share.js?v=1.0.0"></script>
+  <script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
