@@ -1,6 +1,6 @@
 /* ===================== Versie ===================== */
 /* Hoog dit op bij elke merkbare aanpassing, zodat je in de app kan zien welke versie live staat. */
-const APP_VERSIE = "v4.5";
+const APP_VERSIE = "v4.6";
 
 /* Klein potlood-icoontje voor de "Aanpassen"-knop in de ranglijst (i.p.v. tekst, past zo op elk scherm). */
 const AANPAS_ICOON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
@@ -1179,7 +1179,47 @@ function parseQuickscore(str, aantalHoles) {
 
 /* ===================== UI: navigatie ===================== */
 
+/* ===================== Code voor Instellingen ===================== */
+/* Geen echte beveiliging (de code staat gewoon in deze broncode), enkel om te voorkomen dat
+   iemand op de scoor-computer per ongeluk iets aanpast in Instellingen. De code wordt gevraagd
+   telkens je het tabblad opent; zodra je naar een ander tabblad gaat, is het weer vergrendeld. */
+const INSTELLINGEN_CODE = "2468";
+let _instellingenOntgrendeld = false;
+
+function openCodePopup() {
+  const modal = document.getElementById("code-modal");
+  const veld = document.getElementById("in-instellingen-code");
+  document.getElementById("code-fout").style.display = "none";
+  veld.value = "";
+  modal.style.display = "flex";
+  setTimeout(() => veld.focus(), 50);
+}
+
+document.addEventListener("keydown", e => {
+  const modal = document.getElementById("code-modal");
+  if (e.key === "Escape" && modal && modal.style.display !== "none") sluitCodePopup();
+});
+
+function sluitCodePopup() {
+  document.getElementById("code-modal").style.display = "none";
+}
+
+function controleerInstellingenCode() {
+  const veld = document.getElementById("in-instellingen-code");
+  if ((veld.value || "").trim() === INSTELLINGEN_CODE) {
+    _instellingenOntgrendeld = true;
+    sluitCodePopup();
+    toonPaneel("instellingen");
+  } else {
+    document.getElementById("code-fout").style.display = "block";
+    veld.value = "";
+    veld.focus();
+  }
+}
+
 function toonPaneel(naam) {
+  if (naam === "instellingen" && !_instellingenOntgrendeld) { openCodePopup(); return; }
+  if (naam !== "instellingen") _instellingenOntgrendeld = false;
   document.querySelectorAll(".paneel").forEach(p => p.classList.remove("actief"));
   document.querySelectorAll("nav button").forEach(b => b.classList.remove("actief"));
   document.getElementById("paneel-" + naam).classList.add("actief");

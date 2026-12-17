@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-<link rel="stylesheet" href="style.css?v=4.5">
+<link rel="stylesheet" href="style.css?v=4.6">
 </head>
 <body>
 
@@ -41,6 +41,20 @@
     <button data-paneel="ranglijst" onclick="toonPaneel('ranglijst')">Ranglijst</button>
     <button data-paneel="instellingen" onclick="toonPaneel('instellingen')">Instellingen</button>
   </nav>
+</div>
+
+<div id="code-modal" class="modal-overlay" style="display:none;" onclick="if (event.target === this) sluitCodePopup()">
+  <div class="modal-kaart" style="max-width:340px;">
+    <h2 style="margin:0 0 10px;">Instellingen</h2>
+    <p class="uitleg">Geef de code in om de instellingen te openen.</p>
+    <input type="password" id="in-instellingen-code" inputmode="numeric" autocomplete="off" maxlength="10"
+      onkeydown="if (event.key === 'Enter') controleerInstellingenCode(); if (event.key === 'Escape') sluitCodePopup();">
+    <p id="code-fout" class="uitleg" style="display:none; color:var(--danger); margin-top:8px;">Foute code, probeer opnieuw.</p>
+    <div class="rij-knoppen" style="margin-top:12px;">
+      <button class="knop" onclick="controleerInstellingenCode()">Openen</button>
+      <button class="knop secundair" onclick="sluitCodePopup()">Annuleren</button>
+    </div>
+  </div>
 </div>
 
 <div id="laad-modal" class="modal-overlay" style="display:none;">
@@ -470,6 +484,6 @@
 
 <footer>Gegevens worden lokaal in je browser bewaard. Gebruik "Bewaar wedstrijd" om een JSON-bestand te bewaren als back-up.</footer>
 
-<script src="app.js?v=4.5"></script>
+<script src="app.js?v=4.6"></script>
 </body>
 </html>

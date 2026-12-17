@@ -3,7 +3,7 @@
    app (en die wordt meteen in de cache gezet), zonder netwerk opent de app uit de cache.
    Verzoeken naar andere sites (JSONBin) worden niet onderschept. Verhoog CACHE_NAAM als je
    bestanden toevoegt of hernoemt. */
-const CACHE_NAAM = "golfwedstrijd-v4.5";
+const CACHE_NAAM = "golfwedstrijd-v4.6";
 const BESTANDEN = [
   "./",
   "index.html",
