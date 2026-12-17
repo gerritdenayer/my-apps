@@ -1,6 +1,6 @@
 /* ===================== Versie ===================== */
 /* Hoog dit op bij elke merkbare aanpassing, zodat je in de app kan zien welke versie live staat. */
-const APP_VERSIE = "v4.4";
+const APP_VERSIE = "v4.5";
 
 /* Klein potlood-icoontje voor de "Aanpassen"-knop in de ranglijst (i.p.v. tekst, past zo op elk scherm). */
 const AANPAS_ICOON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
@@ -3025,11 +3025,94 @@ function importeerHistoriekDirect(event) {
   reader.readAsText(bestand);
 }
 
+/* ===================== UI: Instellingen - bewaarde wedstrijd wissen ===================== */
+/* Om bv. testwedstrijden op te ruimen: kies een bewaarde wedstrijd van het huidige seizoen en
+   wis het bestand uit de wedstrijdmap. Er zijn 2 bevestigingen (een venster met de details,
+   en daarna WISSEN typen), zodat je nooit per ongeluk een echte wedstrijd verliest. De
+   Ranglijst en het Criterium rekenen telkens opnieuw vanuit de bestanden, dus die passen zich
+   vanzelf aan. De automatische online back-up neemt de wijziging daarna ook over. */
+function htmlVeilig(tekst) {
+  return String(tekst ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function wedstrijdOmschrijving(b) {
+  const d = b.data || {};
+  const datum = d.wedstrijddatum ? new Date(d.wedstrijddatum + "T00:00:00").toLocaleDateString("nl-BE") : "zonder datum";
+  const aantal = Array.isArray(d.spelers) ? d.spelers.length : 0;
+  return `${datum} - ${d.wedstrijdnaam || "wedstrijd"} - ${aantal} speler${aantal === 1 ? "" : "s"}`;
+}
+
+async function renderWisWedstrijdZone() {
+  const zone = document.getElementById("wis-wedstrijd-zone");
+  if (!zone) return;
+  if (!window.showDirectoryPicker) {
+    zone.innerHTML = `<p class="uitleg">Je browser ondersteunt geen rechtstreekse mapkeuze (enkel Chrome/Edge), wissen is hier niet mogelijk.</p>`;
+    return;
+  }
+  const map = await probeerSeizoenMapStil();
+  if (!map) {
+    zone.innerHTML = `<p class="uitleg">Kies eerst de wedstrijdmap (zie "Map kiezen / wijzigen" hierboven).</p>`;
+    return;
+  }
+  let bestanden;
+  try { bestanden = await verzamelWedstrijdData(map); }
+  catch (e) { zone.innerHTML = `<p class="uitleg">Kon de wedstrijden niet inlezen: ${htmlVeilig(e.message)}</p>`; return; }
+  window._wisbareWedstrijden = bestanden;
+  if (bestanden.length === 0) {
+    zone.innerHTML = `<p class="uitleg">Geen bewaarde wedstrijden in seizoen ${htmlVeilig(veiligeSeizoenNaam(STATE.seizoen))}.</p>`;
+    return;
+  }
+  bestanden.sort((a, b) => String((b.data || {}).wedstrijddatum || "").localeCompare(String((a.data || {}).wedstrijddatum || "")) || a.naam.localeCompare(b.naam));
+  zone.innerHTML = `
+    <label for="wis-wedstrijd-keuze">Bewaarde wedstrijd (seizoen ${htmlVeilig(veiligeSeizoenNaam(STATE.seizoen))})</label>
+    <select id="wis-wedstrijd-keuze">
+      <option value="">Kies een wedstrijd...</option>
+      ${bestanden.map(b => `<option value="${htmlVeilig(b.naam)}">${htmlVeilig(wedstrijdOmschrijving(b))} (${htmlVeilig(b.naam)})</option>`).join("")}
+    </select>
+    <div class="rij-knoppen" style="margin-top:10px;">
+      <button class="knop gevaar" id="wis-bewaarde-knop" onclick="wisBewaardeWedstrijd()">Gekozen wedstrijd wissen</button>
+    </div>`;
+}
+
+async function wisBewaardeWedstrijd() {
+  const keuze = document.getElementById("wis-wedstrijd-keuze");
+  const naam = keuze ? keuze.value : "";
+  if (!naam) { toonMelding("Kies eerst een wedstrijd in de lijst.", "fout"); return; }
+  const b = (window._wisbareWedstrijden || []).find(x => x.naam === naam);
+  if (!b) { toonMelding("Deze wedstrijd werd niet meer gevonden. Open Instellingen opnieuw.", "fout"); return; }
+
+  const omschrijving = wedstrijdOmschrijving(b);
+  if (!confirm(`Deze wedstrijd definitief wissen?\n\n${omschrijving}\nBestand: ${naam}\n\nHet bestand verdwijnt uit de wedstrijdmap, en bij de volgende back-up ook online. De Ranglijst en het Criterium tellen deze wedstrijd daarna niet meer mee.`)) return;
+  const getypt = prompt(`Laatste controle: typ WISSEN om "${omschrijving}" te wissen.`);
+  if (getypt === null) return;
+  if (getypt.trim().toUpperCase() !== "WISSEN") {
+    toonMelding("Niet gewist: je typte niet WISSEN.", "fout");
+    return;
+  }
+
+  try {
+    const map = await probeerSeizoenMapStil() || await krijgSeizoenMap();
+    if (!map) throw new Error("Geen toegang tot de wedstrijdmap.");
+    await map.removeEntry(naam);
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    toonMelding("Wissen mislukt: " + e.message, "fout");
+    return;
+  }
+
+  if (typeof _onlineCache !== "undefined") _onlineCache = { sleutel: "", tijd: 0, data: null };
+  if (typeof planAutoBackup === "function") planAutoBackup(1000);
+  const nogOpen = bestandsnaamWedstrijd() === naam && Array.isArray(STATE.spelers) && STATE.spelers.length > 0;
+  toonMelding(`Wedstrijd gewist: ${omschrijving}.` + (nogOpen ? ' Ze staat nog open in de app: klik op "Nieuwe wedstrijd" om ook die leeg te maken.' : ""), "ok");
+  await renderWisWedstrijdZone();
+}
+
 /* ===================== UI: instellingen ===================== */
 
 function renderInstellingen() {
   toonHuidigeMap();
   toonOnlineBackupStatus();
+  renderWisWedstrijdZone();
   toonHuidigeSeizoen();
   renderCategorieTabel();
   renderTeeregelsTabel();
