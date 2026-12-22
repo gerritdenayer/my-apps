@@ -55,6 +55,8 @@
     await idbSet("dir", handle);
     return handle;
   }
+  // Remember a folder the app did not pick through the picker (the test kit installer creates it).
+  async function useFolder(handle) { await idbSet("dir", handle); return handle; }
   async function savedFolder() {
     return idbGet("dir");
   }
@@ -130,5 +132,5 @@
     return out;
   }
 
-  window.MB_SHARE = { chooseBridge, savedBridge, forgetBridge, listFiles, supported, chooseFolder, savedFolder, forgetFolder, ensurePerm, hasPerm, readJson, writeJson, fileInfo };
+  window.MB_SHARE = { useFolder, chooseBridge, savedBridge, forgetBridge, listFiles, supported, chooseFolder, savedFolder, forgetFolder, ensurePerm, hasPerm, readJson, writeJson, fileInfo };
 })();

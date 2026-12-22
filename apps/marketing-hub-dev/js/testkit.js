@@ -1,6 +1,9 @@
 // Test kit (DEV only): packs the files of the connected test folder into one zip that a tester
 // can unzip on their own computer and connect to from the dev link. Every password in the kit is
 // set back to 1234, so testers can log in as any user and never get the real passwords.
+// "Install test kit" does the unzipping for the tester: it reads the zip, creates the
+// MarketingHub-TEST folder where they choose, writes the files, connects the app to it and
+// replaces the data in this browser with the kit's data.
 (function () {
   const S = window.MB_STATE;
   const SH = window.MB_SHARE;
@@ -25,7 +28,9 @@
         <div id="tk-status" class="muted small" style="margin:6px 0 10px"></div>
         <div class="actions" style="justify-content:flex-start; flex-wrap:wrap; gap:8px;">
           <button class="primary" id="tk-make">Make test kit (zip)</button>
+          <button class="secondary" id="tk-install">Install a test kit (zip)...</button>
         </div>
+        <p class="muted small" style="margin:8px 0 0">Install reads a kit, creates the MarketingHub-TEST folder where you choose, connects to it and replaces the data in this browser with the kit's data. Testers find the same option on the login screen.</p>
       </div>`;
   }
 
@@ -53,7 +58,15 @@
       "Made by " + (by || "an admin") + " on " + when + ".",
       "This is a copy of test data. It is not the team's real data, so you can change anything.",
       "",
-      "How to install",
+      "Easiest way (no unzipping)",
+      "1. Open the test version of the app in Chrome or Edge (Safari and Firefox do not work):",
+      "   " + link,
+      "2. On the login screen, click 'Install the test kit (zip)...' and pick this zip file.",
+      "3. Pick where to put the test data, for example Documents. The app creates the",
+      "   " + KIT_FOLDER + " folder there and connects to it.",
+      "4. Pick any name and log in with password 1234.",
+      "",
+      "By hand (if you prefer)",
       "1. Unzip this file. You get a folder called " + KIT_FOLDER + ".",
       "   Put it anywhere on your computer, for example in Documents. Keep the name: the test",
       "   version only works with a folder whose name contains TEST.",
@@ -66,9 +79,8 @@
       "Good to know",
       "- Everything you change is saved in that folder on your own computer only. Nobody else",
       "  sees it, and it never reaches the team's data.",
-      "- To start again with clean data: in the app, Settings > Data & sharing > Clear all local",
-      "  data, then unzip the kit again over the old folder and connect to it.",
-      "- If you already tested before with another kit, clear the local data first (see above).",
+      "- To start again with clean data, or to use a newer kit: click 'Install the test kit",
+      "  (zip)...' again and pick the same place. It replaces the old test data.",
       "",
       "Files in this kit: " + files.join(", "),
       "",
@@ -126,6 +138,96 @@
     S.toast("Test kit saved to your Downloads.", "success");
   }
 
+
+  // ---- Install a kit (tester side) ----
+  function pickZip() {
+    return new Promise((resolve) => {
+      const inp = document.createElement("input");
+      inp.type = "file"; inp.accept = ".zip,application/zip"; inp.style.display = "none";
+      inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); resolve(f || null); };
+      inp.oncancel = () => { inp.remove(); resolve(null); };
+      document.body.appendChild(inp); inp.click();
+    });
+  }
+  // The kit's data files, by name, from wherever they sit in the zip.
+  async function readKit(file) {
+    const zip = await window.JSZip.loadAsync(file);
+    const out = {};
+    const entries = Object.values(zip.files).filter((f) => !f.dir);
+    for (const f of entries) {
+      const name = f.name.split("/").pop();
+      if (!KEEP.test(name) || f.name.includes("__MACOSX")) continue;
+      out[name] = JSON.parse(await f.async("string"));
+    }
+    return out;
+  }
+  async function hasKitFiles(dir) {
+    try { return (await SH.listFiles(dir)).some((n) => KEEP.test(n)); } catch (e) { return false; }
+  }
+
+  // Returns { ok:true } when installed, null when cancelled, { error } on a problem.
+  async function installKit() {
+    if (!isDev()) return { error: "The test kit only works in the dev version." };
+    if (!SH || !SH.supported()) return { error: "Installing a test kit needs Chrome or Edge on a computer." };
+    if (!window.JSZip) return { error: "The zip library did not load. Check your internet connection and reload the page." };
+    const file = await pickZip();
+    if (!file) return null;
+    let kit;
+    try { kit = await readKit(file); }
+    catch (e) { return { error: `"${file.name}" could not be read as a test kit: ${e.message}` }; }
+    if (!kit[SETUP_FILE]) return { error: `"${file.name}" is not a Marketing Hub test kit (no ${SETUP_FILE} inside).` };
+
+    const go = await S.confirmDialog(`Install the test kit "${file.name}"? Next, pick where to put the test data, for example your Documents folder. The app creates a folder called ${KIT_FOLDER} there, puts the test files in it and connects to it. The data in this browser is replaced by the kit's data. Nothing is sent anywhere.`);
+    if (!go) return null;
+    let parent;
+    try { parent = await window.showDirectoryPicker({ id: "mbhub-kit", mode: "readwrite", startIn: "documents" }); }
+    catch (e) { return (e && e.name === "AbortError") ? null : { error: "Could not open that folder: " + e.message }; }
+    if (!(await SH.ensurePerm(parent, "readwrite"))) return { error: "The browser did not get permission to write in that folder." };
+
+    // Picked the test folder itself (for example to reinstall): use it as it is.
+    let target = parent;
+    if (!/test/i.test(parent.name || "")) {
+      try { target = await parent.getDirectoryHandle(KIT_FOLDER, { create: true }); }
+      catch (e) { return { error: `Could not create the ${KIT_FOLDER} folder in "${parent.name}": ${e.message}. Pick another place, such as Documents.` }; }
+    }
+    if (await hasKitFiles(target)) {
+      const again = await S.confirmDialog(`"${target.name}" already holds test data. Replace it with the data from the kit?`);
+      if (!again) return null;
+    }
+    try {
+      for (const name of Object.keys(kit).sort()) await SH.writeJson(target, name, kit[name]);
+    } catch (e) { return { error: "Could not write the test files: " + e.message }; }
+
+    // Start this browser clean, then load everything from the new folder.
+    window.MB_API.clearAll();
+    S.state.data = await window.MB_API.load();
+    const res = await window.MB_DATA.connectShared(target);
+    if (!res || res.error) return res || { error: "The test folder could not be connected." };
+    await window.MB_API.save(S.state.data);
+    return { ok: true, folder: target.name, where: target === parent ? "" : parent.name };
+  }
+
+  async function runInstall(onError) {
+    const res = await installKit();
+    if (!res) return;
+    if (res.error) { onError ? onError(res.error) : S.toast(res.error, "error"); return; }
+    S.toast(`Test kit installed in ${res.where ? res.where + " / " : ""}${res.folder}. Log in with any name and password 1234.`, "success");
+    setTimeout(() => location.reload(), 1800);
+  }
+
+  // Login screen link (dev only).
+  function wireLogin() {
+    const wrap = document.getElementById("login-kit-wrap");
+    const link = document.getElementById("login-kit");
+    if (!wrap || !link || !isDev()) return;
+    wrap.classList.remove("hidden");
+    link.onclick = (e) => {
+      e.preventDefault();
+      const err = document.getElementById("login-error");
+      runInstall((msg) => { if (err) { err.textContent = msg; err.classList.remove("hidden"); } else S.toast(msg, "error"); });
+    };
+  }
+
   function wire(root) {
     const b = root.querySelector("#tk-make");
     if (!b) return;
@@ -135,7 +237,10 @@
       catch (e) { console.error(e); S.toast("Could not make the test kit: " + e.message, "error"); }
       finally { b.disabled = false; }
     };
+    const i = root.querySelector("#tk-install");
+    if (i) i.onclick = () => runInstall();
   }
 
-  window.MB_TESTKIT = { cardHtml, wire };
+  wireLogin();
+  window.MB_TESTKIT = { cardHtml, wire, installKit };
 })();

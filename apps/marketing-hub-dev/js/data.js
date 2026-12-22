@@ -1531,10 +1531,10 @@
   // Pick the shared folder and load everything from it: the setup (users, entities, budgets...),
   // the budget & events (merged: nothing local is removed) and the passwords. Returns null when
   // cancelled, { error } on a problem, or a summary. The caller saves and reloads the login screen.
-  async function connectShared() {
+  async function connectShared(given) {
     if (!SH || !SH.supported()) return { error: "This browser cannot use a shared folder. Use Chrome or Edge." };
     let dir;
-    try { dir = await SH.chooseFolder(); }
+    try { dir = given ? await SH.useFolder(given) : await SH.chooseFolder(); }
     catch (e) { return (e && e.name === "AbortError") ? null : { error: "Could not open the folder: " + e.message }; }
     let setup, data;
     try {
