@@ -127,7 +127,9 @@
         <li>If you have unpublished changes at that moment, it asks first: <b>Publish my changes</b> (usual), <b>Decide later</b>, or <b>Discard mine, load shared</b> (cannot be undone).</li>
         <li>When an admin publishes a new setup, a pop-up lists what changed. Click <b>Pull the new setup</b>. Your budget lines and events are not touched.</li>
       </ul>
-      <p>Publish at the end of every working session, and use the same browser each time.</p>` },
+      <p>Publish at the end of every working session, and use the same browser each time.</p>
+      <p><b>Test kit (dev version only, admins).</b> Settings &gt; Data &amp; sharing &gt; <b>Make test kit (zip)</b> packs a copy of the connected test folder into one zip, with instructions inside (HOW-TO-TEST.txt). Every password in the kit is 1234, so testers log in as any user and never get the real passwords. The tester unzips it, keeps the folder name MarketingHub-TEST, opens the dev link in Chrome or Edge, clicks <b>Connect to shared folder...</b> and picks that folder. What they change stays on their own computer. The button only works from a folder whose name contains TEST and does not show in the production app.</p>
+    ` },
 
     { id: "inbox", title: "Email inbox", tabs: [], html: `
       <p>Events announced by email can be turned into proposals without retyping. Filling the inbox is a <b>super admin</b> option only: forward the email to the super admin, who has the proposals prepared (with Claude) and checked for duplicates. When proposals are waiting, an orange <b>Inbox N</b> button shows in the top bar for everyone who can edit campaigns.</p>

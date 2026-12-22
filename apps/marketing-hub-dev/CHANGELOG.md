@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Test kit for testers (dev version only). Settings > Data & sharing has a "Make test kit (zip)" button for admins. It packs a copy of the connected test folder into one zip with a HOW-TO-TEST.txt inside, so a tester can unzip it on their own computer and connect the dev version to it. All passwords in the kit are set to 1234; the real passwords are never in it. OneDrive conflict copies and other files are left out, and your own folder is not changed. The button does not show in production.
+
 ### Changed
 - The Campaigns & events timeline now uses the full window. It grows down to the bottom of the screen instead of stopping at about two thirds, and it adjusts when you resize the window or change the browser zoom.
 

@@ -27,6 +27,7 @@
       ${xlsxExportHtml()}
       ${datasetGridHtml()}
       ${shareCardHtml()}
+      ${window.MB_TESTKIT ? window.MB_TESTKIT.cardHtml() : ""}
       ${window.MB_CLEANUP ? window.MB_CLEANUP.cardHtml() : ""}
     `;
 
@@ -87,6 +88,7 @@
     };
 
     wireShare(root);
+    if (window.MB_TESTKIT) window.MB_TESTKIT.wire(root);
     wireXlsxExport(root);
     renderDatasetGrid();
   }
