@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- The Campaigns & events timeline now uses the full window. It grows down to the bottom of the screen instead of stopping at about two thirds, and it adjusts when you resize the window or change the browser zoom.
+
 ## [v5.4.0] - 2026-12-02 - Events viewer and documentation update
 
 ### Added

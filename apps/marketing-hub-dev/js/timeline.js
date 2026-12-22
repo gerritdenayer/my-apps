@@ -46,7 +46,7 @@
     #tab-timeline .tl-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 10px;font-size:12px;color:var(--fg-555555)}
     #tab-timeline .tl-legend .k{display:flex;align-items:center;gap:6px}
     #tab-timeline .tl-swatch{width:13px;height:13px;border-radius:3px;display:inline-block}
-    #tab-timeline .tl-scroll{overflow:auto;border:1px solid var(--bd-e3e6ea);border-radius:10px;background:var(--bg-ffffff);max-height:62vh;position:relative}
+    #tab-timeline .tl-scroll{overflow:auto;border:1px solid var(--bd-e3e6ea);border-radius:10px;background:var(--bg-ffffff);max-height:calc(100vh - 260px);position:relative}
     #tab-timeline .tl-chart{position:relative}
     #tab-timeline .tl-months{position:sticky;top:0;z-index:6;display:flex;background:var(--bg-f6f7f9);border-bottom:1px solid var(--bd-e3e6ea);height:30px}
     #tab-timeline .tl-lblspace{position:sticky;left:0;z-index:7;background:var(--bg-f6f7f9);border-right:1px solid var(--bd-e3e6ea)}
@@ -315,6 +315,14 @@
 
     buildMonths(events);
     drawRows();
+    fitHeight();
+  }
+  // Let the timeline use the full height of the window: from its top down to just above the bottom edge.
+  function fitHeight(){
+    const sc=document.querySelector("#tab-timeline .tl-scroll");
+    if(!sc || !sc.offsetParent) return;
+    const top=sc.getBoundingClientRect().top+window.scrollY;
+    sc.style.maxHeight=Math.max(260, Math.floor(window.innerHeight-top-24))+"px";
   }
 
   // Multi-select filter (SVP, Vertical): a button that opens a list of checkboxes. Nothing ticked
