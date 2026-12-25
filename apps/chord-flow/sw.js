@@ -1,5 +1,5 @@
 // Works offline. When online, always takes the newest version first.
-const PREFIX = 'chord-flow-', CACHE = PREFIX + '1.1.0';
+const PREFIX = 'chord-flow-', CACHE = PREFIX + '1.2.0';
 const FILES = ['./', 'index.html', 'engine.js', 'manifest.json', 'apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

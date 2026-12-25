@@ -32,7 +32,7 @@ button,select{min-height:44px;border:1px solid var(--line);background:var(--card
 :focus-visible{outline:3px solid var(--rh);outline-offset:2px}
 .entry{display:flex;gap:10px;flex-wrap:wrap}
 #chords{flex:1 1 340px;min-width:0;min-height:52px;font-size:1.25rem;font-weight:600;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-#examples{min-height:52px;max-width:100%}
+#examples{min-height:52px;width:130px}
 #error{margin:0;color:var(--bad)}
 .settings{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end}
 .set{display:grid;gap:4px;border:0;margin:0;padding:0;min-width:0}
@@ -77,8 +77,8 @@ button[aria-pressed=true]{background:var(--rh);border-color:var(--rh);color:var(
 .card b{font-size:1.2rem}
 .card .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
 .card .rn{font:600 1.1rem ui-serif,Georgia,serif;font-variant-numeric:lining-nums}
-.sumrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
 .keysel{display:flex;align-items:center;gap:8px}
+#keySel{min-height:52px;font-weight:600}
 .card small{color:var(--soft);font-size:.85rem}
 .card .n{font-weight:600;color:var(--rh)}
 .mini{background:#0c0d0f;border-radius:5px;padding:4px;margin-top:4px}
@@ -96,6 +96,7 @@ input[type=range]{width:130px;height:44px;accent-color:var(--rh)}
   <div class="entry">
     <input id="chords" type="text" aria-label="Chord progression" placeholder="Type chords, for example Dm7 G7 Cmaj7"
       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <label class="keysel">Key of the piece <select id="keySel"></select></label>
     <select id="examples" aria-label="Load an example">
       <option value="">Examples</option>
       <option value="C G Am F">Pop: C G Am F</option>
@@ -135,7 +136,7 @@ input[type=range]{width:130px;height:44px;accent-color:var(--rh)}
       <span><i style="border:2px dashed #1767c9"></i>Where a finger comes from</span>
     </div>
     <div class="inv" id="inv"></div>
-    <div class="sumrow"><p id="sum"></p><label class="keysel">Key <select id="keySel"></select></label></div>
+    <p id="sum"></p>
     <ol id="cards"></ol>
     <label class="check">Speed <input type="range" id="speed" min="0.8" max="5" step="0.1"> <span id="speedTxt"></span></label>
   </div>
@@ -143,7 +144,7 @@ input[type=range]{width:130px;height:44px;accent-color:var(--rh)}
 
 <script src="engine.js"></script>
 <script>
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const $ = id => document.getElementById(id), E = ChordEngine;
 const KEY = 'chord-flow:v1';
 let st = { text: 'Dm7 G7 Cmaj7 Am7', style: 'full', left: 'root', loop: false, by: 0, sec: 2, locks: {}, key: null };
@@ -294,9 +295,9 @@ function tick(i) {
 const change = f => { stop(); f(); update(); };
 $('ver').textContent = 'v' + APP_VERSION;
 $('chords').value = st.text;
-$('chords').oninput = e => change(() => { st.text = e.target.value; st.by = 0; st.locks = {}; st.key = null; cur = 0; });
+$('chords').oninput = e => change(() => { st.text = e.target.value; st.by = 0; st.locks = {}; cur = 0; });
 $('chords').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-$('examples').onchange = e => { if (e.target.value) { $('chords').value = e.target.value; $('chords').oninput({ target: $('chords') }); } e.target.value = ''; };
+$('examples').onchange = e => { if (e.target.value) { st.key = null; $('chords').value = e.target.value; $('chords').oninput({ target: $('chords') }); } e.target.value = ''; };
 document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   change(() => { st[g.dataset.set] = b.dataset.v; if (g.dataset.set === 'style') st.locks = {}; });
