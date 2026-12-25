@@ -326,7 +326,66 @@
     return v.notes[0].name + ' at the bottom';
   }
 
-  const api = { parseChord, parseSequence, transpose, chordName, solve, movement, staticCost, stepCost, voicings, rightHandTones, leftHand, bestPath, spell };
+  /* ---------- key and Roman numerals ---------- */
+
+  const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const NUMERALS = {
+    major: ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'],
+    minor: ['I', '♭II', 'II', 'III', '♯III', 'IV', '♯IV', 'V', 'VI', '♯VI', 'VII', '♯VII']
+  };
+  const MAJOR_KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const MINOR_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+  const isDominant = c => c.tones[3] === 4 && c.tones[7] === 10;
+  const isMinor = c => c.tones[3] === 3;
+  const keyName = k => (k.mode === 'major' ? MAJOR_KEYS : MINOR_KEYS)[k.pc] + ' ' + k.mode;
+
+  // Score all 24 keys: how many chord tones fit, plus the clues a musician uses (cadences, first and last chord).
+  function detectKey(chords, loop) {
+    let best = null;
+    for (const mode of ['major', 'minor']) for (let pc = 0; pc < 12; pc++) {
+      let fit = 0, clues = 0;
+      const home = c => mod(pcOf(c.root) - pc) === 0 && isMinor(c) === (mode === 'minor') && c.tones[5] !== 6;
+      chords.forEach((c, i) => {
+        const deg = mod(pcOf(c.root) - pc), tones = Object.values(c.tones);
+        const inKey = x => SCALE[mode].includes(x) || (mode === 'minor' && x === 11 && (deg === 7 || deg === 11));
+        fit += tones.filter(x => inKey(mod(deg + x))).length / tones.length;
+        const next = chords[i + 1] || (loop ? chords[0] : null);
+        if (isDominant(c) && deg === 7) clues += next && home(next) ? 0.8 : 0.25;
+      });
+      // Blues: I7, IV7 and V7 are all dominant chords, so the home chord is a 7 as well.
+      const sevenths = chords.filter(isDominant).map(c => mod(pcOf(c.root) - pc));
+      if (mode === 'major' && [0, 5, 7].every(d => sevenths.includes(d))) clues += 3;
+      const score = 6 * fit / chords.length + Math.min(clues, 3) +
+        (home(chords[0]) ? 0.6 : 0) + (home(chords[chords.length - 1]) ? 0.8 : 0) + (mode === 'major' ? 0.05 : 0);
+      if (!best || score > best.score) best = { pc, mode, score };
+    }
+    return { pc: best.pc, mode: best.mode };
+  }
+
+  function numeral(chord, next, key) {
+    const base = c => {
+      const d = mod(pcOf(c.root) - key.pc);
+      let n = NUMERALS[key.mode][d];
+      // Passing diminished chords read as raised steps, unless they lead down
+      const down = next && [1, 2].includes(mod(pcOf(c.root) - pcOf(next.root)));
+      if (c === chord && c.tones[3] === 3 && c.tones[5] === 6 && c.tones[7] !== 10 && n[0] === '♭' && !down)
+        n = { 1: '♯I', 3: '♯II', 8: '♯V', 10: '♯VI' }[d];
+      return isMinor(c) ? n.replace(/[IV]+/, x => x.toLowerCase()) : n;
+    };
+    const deg = mod(pcOf(chord.root) - key.pc), t = chord.tones;
+    let suffix = pretty(chord.quality);
+    if (t[3] === 3 && t[5] === 6 && t[7] === 10 && t[9] === undefined) suffix = 'ø7';
+    else if (t[3] === 3 && t[5] === 6 && /^(dim|°|º|o)/i.test(suffix)) suffix = suffix.replace(/^(dim|°|º|o)/i, '°');
+    else if (isMinor(chord)) suffix = suffix.replace(/^(minor|min|mi|m(?!aj)|-)/i, '');
+    if (chord.bass) suffix += '/' + chord.bass;
+    // A dominant borrowed to lead into another chord of the key, such as A7 to Dm7 in C: V7/ii
+    if (isDominant(chord) && deg !== 7 && next && mod(pcOf(next.root) - pcOf(chord.root)) === 5 &&
+        !SCALE[key.mode].includes(mod(deg + 4)) && SCALE[key.mode].includes(mod(deg + 5)) && !chord.bass)
+      return 'V' + suffix + '/' + base(next);
+    return base(chord) + suffix;
+  }
+
+  const api = { detectKey, numeral, keyName, parseChord, parseSequence, transpose, chordName, solve, movement, staticCost, stepCost, voicings, rightHandTones, leftHand, bestPath, spell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChordEngine = api;
 })(this);

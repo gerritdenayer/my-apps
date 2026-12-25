@@ -75,6 +75,10 @@ button[aria-pressed=true]{background:var(--rh);border-color:var(--rh);color:var(
 .card{width:100%;height:100%;text-align:left;padding:10px 12px 12px;display:grid;gap:4px;align-content:start}
 .card[aria-current=true]{border-color:var(--rh);box-shadow:0 0 0 2px var(--rh);background:var(--rh-soft)}
 .card b{font-size:1.2rem}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.card .rn{font:600 1.1rem ui-serif,Georgia,serif;font-variant-numeric:lining-nums}
+.sumrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
+.keysel{display:flex;align-items:center;gap:8px}
 .card small{color:var(--soft);font-size:.85rem}
 .card .n{font-weight:600;color:var(--rh)}
 .mini{background:#0c0d0f;border-radius:5px;padding:4px;margin-top:4px}
@@ -131,7 +135,7 @@ input[type=range]{width:130px;height:44px;accent-color:var(--rh)}
       <span><i style="border:2px dashed #1767c9"></i>Where a finger comes from</span>
     </div>
     <div class="inv" id="inv"></div>
-    <p id="sum"></p>
+    <div class="sumrow"><p id="sum"></p><label class="keysel">Key <select id="keySel"></select></label></div>
     <ol id="cards"></ol>
     <label class="check">Speed <input type="range" id="speed" min="0.8" max="5" step="0.1"> <span id="speedTxt"></span></label>
   </div>
@@ -139,10 +143,10 @@ input[type=range]{width:130px;height:44px;accent-color:var(--rh)}
 
 <script src="engine.js"></script>
 <script>
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = id => document.getElementById(id), E = ChordEngine;
 const KEY = 'chord-flow:v1';
-let st = { text: 'Dm7 G7 Cmaj7 Am7', style: 'full', left: 'root', loop: false, by: 0, sec: 2, locks: {} };
+let st = { text: 'Dm7 G7 Cmaj7 Am7', style: 'full', left: 'root', loop: false, by: 0, sec: 2, locks: {}, key: null };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 let res = { steps: [] }, cur = 0, range = [41, 76], timer = null;
@@ -210,7 +214,15 @@ function showStep() {
 function update() {
   save();
   const { chords, errors } = E.parseSequence(st.text);
-  res = E.solve(E.transpose(chords, st.by), { style: st.style, left: st.left, loop: st.loop, locks: st.locks });
+  const played = E.transpose(chords, st.by);
+  // The chosen key is stored untransposed, so it moves along with the chords.
+  const shift = (k, by) => ({ ...k, pc: (((k.pc + by) % 12) + 12) % 12 });
+  const guess = chords.length ? shift(E.detectKey(chords, st.loop), st.by) : null;
+  const key = st.key ? shift(st.key, st.by) : guess;
+  if (key) $('keySel').innerHTML = `<option value="">Auto: ${E.keyName(guess)}</option>` +
+    ['major', 'minor'].flatMap(mode => [...Array(12).keys()].map(pc =>
+      `<option value="${pc} ${mode}" ${st.key && key.pc === pc && key.mode === mode ? 'selected' : ''}>${E.keyName({ pc, mode })}</option>`)).join('');
+  res = E.solve(played, { style: st.style, left: st.left, loop: st.loop, locks: st.locks });
   $('error').hidden = !errors.length;
   $('error').textContent = errors.length ? `I can't read ${list(errors.map(e => '"' + e + '"'))}. Try a spelling like Cm7, F#7b9, Bbmaj7 or C/E.` : '';
   document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('button').forEach(b =>
@@ -231,7 +243,7 @@ function update() {
   while (hi - lo < 35) { lo--; while (![0, 5].includes(lo % 12)) lo--; }
   range = [lo, hi];
 
-  $('cards').innerHTML = res.steps.map((s, i) => `<li><button type="button" class="card" data-i="${i}"><b>${esc(s.name)}</b>` +
+  $('cards').innerHTML = res.steps.map((s, i) => `<li><button type="button" class="card" data-i="${i}"><span class="top"><b>${esc(s.name)}</b><span class="rn">${esc(E.numeral(s.chord, played[i + 1] || (st.loop ? played[0] : null), key))}</span></span>` +
     `<small>${s.label}${s.locked ? ' (your choice)' : ''}</small><span class="n">${s.right.map(n => n.name).join(' ')}</span><div class="mini">${pianoSvg(s, true)}</div></button></li>`).join('');
   const t = res.travel, p = res.plainTravel;
   $('sum').innerHTML = res.steps.length < 2 ? '' : `Your right-hand fingers move <b>${t} half step${t === 1 ? '' : 's'}</b> in total.` +
@@ -282,7 +294,7 @@ function tick(i) {
 const change = f => { stop(); f(); update(); };
 $('ver').textContent = 'v' + APP_VERSION;
 $('chords').value = st.text;
-$('chords').oninput = e => change(() => { st.text = e.target.value; st.by = 0; st.locks = {}; cur = 0; });
+$('chords').oninput = e => change(() => { st.text = e.target.value; st.by = 0; st.locks = {}; st.key = null; cur = 0; });
 $('chords').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('examples').onchange = e => { if (e.target.value) { $('chords').value = e.target.value; $('chords').oninput({ target: $('chords') }); } e.target.value = ''; };
 document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
@@ -291,6 +303,10 @@ document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
 });
 $('up').onclick = () => change(() => { st.by = st.by === 11 ? 0 : st.by + 1; });
 $('down').onclick = () => change(() => { st.by = st.by === -11 ? 0 : st.by - 1; });
+$('keySel').onchange = e => change(() => {
+  const [pc, mode] = e.target.value.split(' ');
+  st.key = mode ? { pc: (((+pc - st.by) % 12) + 12) % 12, mode } : null;
+});
 $('loop').onchange = e => change(() => { st.loop = e.target.checked; });
 $('speed').oninput = e => { st.sec = +e.target.value; $('speedTxt').textContent = st.sec.toFixed(1) + ' sec per chord'; save(); };
 $('prev').onclick = () => { stop(); go(cur - 1); };
