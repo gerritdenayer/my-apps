@@ -1,0 +1,16 @@
+{
+  "name": "Chord Flow",
+  "short_name": "Chord Flow",
+  "description": "Type a chord progression and see the smoothest way to play it with the right hand.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9ecef",
+  "theme_color": "#e9ecef",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

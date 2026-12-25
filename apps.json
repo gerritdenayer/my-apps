@@ -103,6 +103,12 @@
       "description": "Shared song library, setlists, ratings and stats for the band."
     },
     {
+      "folder": "chord-flow",
+      "name": "Chord Flow",
+      "category": "Music",
+      "description": "Type a chord progression and see the smoothest right-hand inversions, with fingering."
+    },
+    {
       "folder": "chord-keys",
       "name": "Chord Keys",
       "category": "Music",
